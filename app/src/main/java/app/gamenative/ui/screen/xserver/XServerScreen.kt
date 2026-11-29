@@ -108,6 +108,7 @@ import app.gamenative.ui.data.PerformanceHudConfig
 import app.gamenative.ui.data.PerformanceHudSize
 import app.gamenative.ui.data.XServerState
 import app.gamenative.GameSessionService
+import app.gamenative.ui.screen.wow.SustainedPerformance
 import app.gamenative.ui.screen.wow.WowMachineIdentity
 import app.gamenative.ui.widget.PerformanceHudView
 import app.gamenative.utils.AssetUtils
@@ -450,9 +451,13 @@ fun XServerScreen(
     val activity = remember(context) { BrightnessManager.findActivity(context) }
 
     DisposableEffect(activity) {
+        val sustainedPerformance = activity != null && SustainedPerformance.enabled(activity) &&
+            SustainedPerformance.supported(activity)
+        if (sustainedPerformance) activity?.window?.setSustainedPerformanceMode(true)
         onDispose {
             if (activity != null) {
                 BrightnessManager.clearDisplayBrightnessOverride(activity)
+                if (sustainedPerformance) activity.window?.setSustainedPerformanceMode(false)
             }
         }
     }

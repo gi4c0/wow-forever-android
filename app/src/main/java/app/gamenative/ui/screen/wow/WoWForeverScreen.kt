@@ -4,6 +4,7 @@ import android.content.Context
 import app.gamenative.ui.screen.wow.auth.BattleNetBrowserLogin
 import android.os.Build
 import android.os.Environment
+import android.os.PowerManager
 import android.os.SystemClock
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -108,6 +110,7 @@ fun WoWForeverScreen(
     var browserLogin by remember { mutableStateOf(BattleNetBrowserLogin.enabled(context)) }
     var region by remember(gamePath, files) { mutableStateOf(GameRegion.current(context, gamePath)) }
     var resolution by remember { mutableStateOf(RenderResolution.current(context, gpu.screenSize)) }
+    var sustainedPerformance by remember { mutableStateOf(SustainedPerformance.enabled(context)) }
     var showLoginDialog by remember { mutableStateOf(false) }
     var statusText by remember { mutableStateOf(READY_STATUS) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -755,6 +758,15 @@ fun WoWForeverScreen(
                             browserLogin = !browserLogin
                             BattleNetBrowserLogin.setEnabled(context, browserLogin)
                         }
+                        if (SustainedPerformance.supported(context)) {
+                            LinkButton(
+                                text = if (sustainedPerformance) "Sustained performance: On" else "Sustained performance: Off",
+                                icon = Icons.Default.Speed,
+                            ) {
+                                sustainedPerformance = !sustainedPerformance
+                                SustainedPerformance.setEnabled(context, sustainedPerformance)
+                            }
+                        }
                         // With browser login on, this also signs out of the Battle.net page so another account
                         // can sign in next time.
                         if (hasSavedLogin || browserLogin) {
@@ -1041,6 +1053,24 @@ enum class RenderResolution(val size: String, val label: String) {
         fun save(context: Context, resolution: RenderResolution) {
             prefs(context).edit().putString(KEY_RESOLUTION, resolution.name).apply()
         }
+    }
+}
+
+/**
+ * Android's sustained performance mode asks the device for clocks it can hold without thermal throttling, trading
+ * peak FPS for fewer drops in long sessions. Applied to the game window while the game runs; devices without
+ * support don't show the option.
+ */
+object SustainedPerformance {
+    private const val KEY_ENABLED = "sustained_performance"
+
+    fun supported(context: Context): Boolean =
+        context.getSystemService(PowerManager::class.java)?.isSustainedPerformanceModeSupported == true
+
+    fun enabled(context: Context): Boolean = prefs(context).getBoolean(KEY_ENABLED, false)
+
+    fun setEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_ENABLED, enabled).apply()
     }
 }
 
