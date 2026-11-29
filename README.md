@@ -8,6 +8,46 @@ This uses Blizzard's own **Windows ARM64** WoW client, so the game itself runs n
 
 ---
 
+## What this custom build changes
+
+This is a fork of [jaredgei/wow-forever-android](https://github.com/jaredgei/wow-forever-android). It tracks upstream and adds the changes below. Everything else in this README applies to both builds.
+
+**Install and updates**
+
+- **Separate app:** the custom build is called **WoW Forever Custom** and uses the package `app.wowforever.custom`, so it installs beside the official app instead of replacing it.
+- **Download:** get `WoW-Forever-Custom.apk` from this fork's [latest release](https://github.com/gi4c0/wow-forever-android/releases/latest). The in-app updater checks this fork's releases, not upstream's.
+- **Versions:** releases are numbered `<upstream version>.N`, for example `2.4.6.3`, and each one installs over the last.
+- **Automatic upstream sync:** every 6 hours, a GitHub Actions job merges upstream `main` into `custom`, then builds, signs and publishes a new release. If a merge needs manual work, the job opens an issue labelled `upstream-sync`, and the launcher shows a card linking to it until the next successful sync. `tools/fork-setup.sh` creates the signing key and configures the fork once.
+
+**Touch controls**
+
+- **Stick zones:** in Shooter Mode settings, the movement stick and the camera stick each have their own screen zone (**Movement Stick Zone**, **Camera Stick Zone**). Drag inside a zone to spawn its stick. Taps, long presses and other gestures inside a zone still reach the game until the touch moves far enough to become a stick. Touches outside both zones are normal clicks, so action bars and unit frames stay usable. **Show Stick Zone Outline** draws dashed frames around the zones. Zones default to the full screen; older single-zone settings are split automatically.
+- **Double-tap action:** the touch gesture settings let you choose what a double tap sends. Left click, the default, still sends a double left click; any other action is sent once.
+- **On-screen controls at launch:** they always start visible when the profile has any, even in touchscreen mode or with a controller connected. Plugging in a controller, keyboard or mouse during play still hides them.
+- **No in-game stick button:** the **Enable Mouse / Enable Sticks** button over the game is gone. Switch sticks with the **Shooter Mode** tile in the quick menu instead.
+
+**Launcher**
+
+- **Sustained performance:** a launcher toggle that trades a little peak FPS for less throttling in long sessions. See [Play](#3-play).
+
+**WoW Fingertips add-on**
+
+The app ships its own add-on, **WoW Fingertips**, and installs it into `_forever_/Interface/AddOns`. It makes the game playable by touch:
+
+- Round action buttons on two arcs, left and right, with two pages you flip with a swap button. They fade out of combat.
+- A compact bottom bar with the XP bar, a larger micro menu and bags, and no main action bar.
+- Chat hidden behind a round, movable **Chat** button, and an option to hide the quest tracker.
+- Action bars 2 and 3 hidden on the phone. Turn them on in the game's action bar settings and they still show on a PC.
+- F12 interacts with the nearest corpse, NPC or object, with soft-target icons. A two-finger hold sends F12.
+- On login, the **Phone** Edit Mode layout is activated.
+- Settings: type `/fingertips`, or open it from the add-on compartment next to the minimap.
+
+Updates: the app copies the add-on only when it's missing or when the bundled `## Version:` differs from the installed one. Edits you make to the installed files stay until an app update ships a new version, which replaces the folder. Your add-on settings are saved in `WTF/` and are never touched. Disable the add-on in the in-game AddOns list if you don't want it.
+
+**Playing on a PC too:** Edit Mode layouts sync through your Battle.net account. To use a different layout on each device, create two Edit Mode layouts named exactly `Phone` and `PC`. Then copy [`addons/WoWFingertipsPC`](addons/WoWFingertipsPC) from this repo into the PC's `_forever_/Interface/AddOns`. That add-on activates the `PC` layout on login.
+
+---
+
 ## Supported devices
 
 | Device | Status |
@@ -38,7 +78,7 @@ Requirements:
 
 ### 1. Install the app
 
-Download `WoW-Forever.apk` from the [latest release](https://github.com/jaredgei/wow-forever-android/releases/latest) and install it on your device. The app's package name is `app.wowforever`, so it can sit alongside GameNative or Winlator.
+Download `WoW-Forever-Custom.apk` from the [latest release](https://github.com/gi4c0/wow-forever-android/releases/latest) and install it on your device. The app's package name is `app.wowforever.custom`, so it can sit alongside the official WoW Forever app, GameNative or Winlator.
 
 Releases from v2.4.5 on have a build provenance attestation: a signed record that this repository's release workflow built that exact file, and from which commit. To check a download, run `gh attestation verify WoW-Forever.apk --repo jaredgei/wow-forever-android` with the [GitHub CLI](https://cli.github.com).
 
@@ -93,7 +133,6 @@ Once your game files and Battle.net credentials are configured, the app automati
 - **Resolution:** tap **Resolution** on the setup screen to choose 720p, 900p or 1080p. Adreno 740 devices default to 1080p and Adreno 8xx devices to 720p, which runs much smoother there. The game's resolution is set from this on every launch and reshaped to fit non-16:9 screens.
 - **Sustained performance:** tap **Sustained performance** on the setup screen to ask Android for clock speeds the device can hold without overheating. Peak FPS is a little lower, but FPS drops less in long sessions. The button only appears on devices that support this mode.
 - **Add-ons:** download an add-on's `.zip` on your device, then tap **Add-on** on the setup screen and pick it. It's installed into `_forever_/Interface/AddOns`, replacing any older copy. You can also copy add-on folders there yourself.
-- **WoW Fingertips:** the app ships this touch-controls add-on and installs it into `_forever_/Interface/AddOns`. Edits you make to the installed files stay until an app update ships a new add-on version, which replaces the folder. Disable it in the in-game AddOns list if you don't want it. If you also play on a PC with the same account, copy `addons/WoWFingertipsPC` from this repo into the PC's `_forever_/Interface/AddOns`: the phone then uses your "Phone" Edit Mode layout and the PC your "PC" layout.
 
 ### Controls and signing in
 
