@@ -14,11 +14,6 @@ This is a fork of [jaredgei/wow-forever-android](https://github.com/jaredgei/wow
 
 **Install and updates**
 
-- **Separate app:** the custom build is called **WoW Forever Custom** and uses the package `app.wowforever.custom`, so it installs beside the official app instead of replacing it.
-- **Download:** get `WoW-Forever-Custom.apk` from this fork's [latest release](https://github.com/gi4c0/wow-forever-android/releases/latest). The in-app updater checks this fork's releases, not upstream's.
-- **Versions:** releases are numbered `<upstream version>.N`, for example `2.4.6.3`, and each one installs over the last.
-- **Automatic upstream sync:** every 6 hours, a GitHub Actions job merges upstream `main` into `custom`, then builds, signs and publishes a new release. If a merge needs manual work, the job opens an issue labelled `upstream-sync`, and the launcher shows a card linking to it until the next successful sync. `tools/fork-setup.sh` creates the signing key and configures the fork once.
-
 **Touch controls**
 
 - **Stick zones:** in Shooter Mode settings, the movement stick and the camera stick each have their own screen zone (**Movement Stick Zone**, **Camera Stick Zone**). Drag inside a zone to spawn its stick. Taps, long presses and other gestures inside a zone still reach the game until the touch moves far enough to become a stick. Touches outside both zones are normal clicks, so action bars and unit frames stay usable. **Show Stick Zone Outline** draws dashed frames around the zones. Zones default to the full screen; older single-zone settings are split automatically.
@@ -42,7 +37,7 @@ The app ships its own add-on, **WoW Fingertips**, and installs it into `_forever
 - On login, the **Phone** Edit Mode layout is activated.
 - Settings: type `/fingertips`, or open it from the add-on compartment next to the minimap.
 
-Updates: the app copies the add-on only when it's missing or when the bundled `## Version:` differs from the installed one. Edits you make to the installed files stay until an app update ships a new version, which replaces the folder. Your add-on settings are saved in `WTF/` and are never touched. Disable the add-on in the in-game AddOns list if you don't want it.
+Updates: the app copies the add-on only when it's missing or when the bundled `## Version:` differs from the installed one. Your add-on settings are saved in `WTF/` and are never touched. Disable the add-on in the in-game AddOns list if you don't want it.
 
 **Playing on a PC too:** Edit Mode layouts sync through your Battle.net account. To use a different layout on each device, create two Edit Mode layouts named exactly `Phone` and `PC`. Then copy [`addons/WoWFingertipsPC`](addons/WoWFingertipsPC) from this repo into the PC's `_forever_/Interface/AddOns`. That add-on activates the `PC` layout on login.
 
