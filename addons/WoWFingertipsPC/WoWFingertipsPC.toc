@@ -1,0 +1,6 @@
+## Interface: 16001
+## Title: WoW Fingertips PC
+## Notes: PC companion for WoW Fingertips: activates the "PC" Edit Mode layout on login. Install on the PC only.
+## Version: 0.6.0
+
+WoWFingertipsPC.lua

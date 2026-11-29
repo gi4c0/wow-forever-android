@@ -1314,6 +1314,7 @@ private fun prepareLaunch(context: Context, gameRoot: File, gpu: GpuProfile, scr
     check(File(gameRoot, BUILD_INFO).exists()) { "Missing $BUILD_INFO in $gameRoot. Copy it from your WoW install." }
     try {
         ensureGameConfig(gameRoot, screenSize, GameRegion.saved(context))
+        AddonImporter.installBundled(context.assets, File(gameRoot, "$FLAVOR_DIR/Interface/AddOns"))
     } catch (e: Exception) {
         if (e.isPermissionDenied()) throw StorageAccessDeniedException(e)
         throw e

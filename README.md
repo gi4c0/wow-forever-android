@@ -93,6 +93,7 @@ Once your game files and Battle.net credentials are configured, the app automati
 - **Resolution:** tap **Resolution** on the setup screen to choose 720p, 900p or 1080p. Adreno 740 devices default to 1080p and Adreno 8xx devices to 720p, which runs much smoother there. The game's resolution is set from this on every launch and reshaped to fit non-16:9 screens.
 - **Sustained performance:** tap **Sustained performance** on the setup screen to ask Android for clock speeds the device can hold without overheating. Peak FPS is a little lower, but FPS drops less in long sessions. The button only appears on devices that support this mode.
 - **Add-ons:** download an add-on's `.zip` on your device, then tap **Add-on** on the setup screen and pick it. It's installed into `_forever_/Interface/AddOns`, replacing any older copy. You can also copy add-on folders there yourself.
+- **WoW Fingertips:** the app ships this touch-controls add-on and installs it into `_forever_/Interface/AddOns`. Edits you make to the installed files stay until an app update ships a new add-on version, which replaces the folder. Disable it in the in-game AddOns list if you don't want it. If you also play on a PC with the same account, copy `addons/WoWFingertipsPC` from this repo into the PC's `_forever_/Interface/AddOns`: the phone then uses your "Phone" Edit Mode layout and the PC your "PC" layout.
 
 ### Controls and signing in
 

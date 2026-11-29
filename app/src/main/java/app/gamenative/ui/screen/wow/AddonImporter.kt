@@ -1,5 +1,6 @@
 package app.gamenative.ui.screen.wow
 
+import android.content.res.AssetManager
 import java.io.File
 import java.io.IOException
 import java.util.zip.ZipFile
@@ -9,6 +10,9 @@ import java.util.zip.ZipFile
  * them. There's no catalog or update checking; players download add-ons themselves.
  */
 internal object AddonImporter {
+    /** App assets folder holding add-ons that ship with the app, one folder per add-on. */
+    const val BUNDLED_DIR = "addons"
+
     // Flavor suffixes on .toc names, e.g. "Details_Mainline.toc" belongs to the "Details" folder.
     private val FLAVOR_SUFFIX = Regex("[_-](Mainline|Classic|Vanilla|TBC|BCC|Wrath|WOTLKC|Cata|Mists|Standard)$", RegexOption.IGNORE_CASE)
 
@@ -46,6 +50,40 @@ internal object AddonImporter {
             }
         }
         roots.values.sorted()
+    }
+
+    /**
+     * Installs the add-ons bundled in the app's [BUNDLED_DIR] assets into [addonsDir]. A bundled add-on is copied
+     * only when it's missing or its .toc "## Version:" differs from the installed copy's, so edits players make to
+     * the installed files stay until an app update ships a new version, which then replaces the whole folder.
+     * Bump the add-on's .toc version with every change meant to reach players. Saved settings live in WTF/, not in
+     * the add-on folder, so they survive a replacement. Players who don't want one can disable it in the in-game
+     * AddOns list.
+     */
+    fun installBundled(assets: AssetManager, addonsDir: File) {
+        assets.list(BUNDLED_DIR).orEmpty().forEach { name ->
+            val toc = "$name.toc"
+            val bundled = assets.open("$BUNDLED_DIR/$name/$toc").use { tocVersion(it.reader().readText()) }
+            val target = File(addonsDir, name)
+            val installedToc = File(target, toc)
+            if (installedToc.exists() && tocVersion(installedToc.readText()) == bundled) return@forEach
+            target.deleteRecursively()
+            copyAssets(assets, "$BUNDLED_DIR/$name", target)
+        }
+    }
+
+    private fun tocVersion(toc: String): String? =
+        toc.lineSequence().firstOrNull { it.startsWith("## Version:") }?.substringAfter(':')?.trim()
+
+    // AssetManager.list returns no children for a file, so a path without children is copied as a file.
+    private fun copyAssets(assets: AssetManager, path: String, dest: File) {
+        val children = assets.list(path).orEmpty()
+        if (children.isEmpty()) {
+            dest.parentFile?.mkdirs()
+            assets.open(path).use { input -> dest.outputStream().use { input.copyTo(it) } }
+        } else {
+            children.forEach { copyAssets(assets, "$path/$it", File(dest, it)) }
+        }
     }
 
     // WoW only loads an add-on whose folder matches its .toc, so a folder that matches is kept as is.

@@ -1,5 +1,8 @@
 package app.gamenative.ui.screen.wow
 
+import android.content.res.AssetManager
+import io.mockk.every
+import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -82,5 +85,52 @@ class AddonImporterTest {
         assertThrows(IOException::class.java) { AddonImporter.install(zip("readme.txt"), addonsDir) }
         assertThrows(IOException::class.java) { AddonImporter.install(zip("Evil/Evil.toc", "Evil/../../escaped.lua"), addonsDir) }
         assertFalse(File(tempFolder.root, "escaped.lua").exists())
+    }
+
+    private fun bundledAssets(version: String): AssetManager {
+        val files = mapOf(
+            "addons/Fingers/Fingers.toc" to "## Title: Fingers\n## Version: $version\n",
+            "addons/Fingers/Libs/Lib.lua" to "lib $version",
+        )
+        val dirs = mapOf(
+            "addons" to arrayOf("Fingers"),
+            "addons/Fingers" to arrayOf("Fingers.toc", "Libs"),
+            "addons/Fingers/Libs" to arrayOf("Lib.lua"),
+        )
+        val assets = mockk<AssetManager>()
+        every { assets.list(any()) } answers { dirs[firstArg()] ?: emptyArray() }
+        every { assets.open(any()) } answers { files.getValue(firstArg()).byteInputStream() }
+        return assets
+    }
+
+    @Test
+    fun installBundled_installsMissingAddon() {
+        AddonImporter.installBundled(bundledAssets("1.0"), addonsDir)
+
+        assertTrue(File(addonsDir, "Fingers/Fingers.toc").readText().contains("## Version: 1.0"))
+        assertEquals("lib 1.0", File(addonsDir, "Fingers/Libs/Lib.lua").readText())
+    }
+
+    @Test
+    fun installBundled_keepsPlayerEditsWhileVersionIsUnchanged() {
+        AddonImporter.installBundled(bundledAssets("1.0"), addonsDir)
+        File(addonsDir, "Fingers/Libs/Lib.lua").writeText("edited")
+        File(addonsDir, "Fingers/Extra.lua").writeText("added")
+
+        AddonImporter.installBundled(bundledAssets("1.0"), addonsDir)
+
+        assertEquals("edited", File(addonsDir, "Fingers/Libs/Lib.lua").readText())
+        assertTrue(File(addonsDir, "Fingers/Extra.lua").exists())
+    }
+
+    @Test
+    fun installBundled_replacesFolderWhenBundledVersionChanges() {
+        AddonImporter.installBundled(bundledAssets("1.0"), addonsDir)
+        File(addonsDir, "Fingers/Extra.lua").writeText("added")
+
+        AddonImporter.installBundled(bundledAssets("1.1"), addonsDir)
+
+        assertEquals("lib 1.1", File(addonsDir, "Fingers/Libs/Lib.lua").readText())
+        assertFalse(File(addonsDir, "Fingers/Extra.lua").exists())
     }
 }
