@@ -27,6 +27,24 @@ class TouchGestureConfigTest {
     }
 
     @Test
+    fun `triple tap and two finger double tap default off and survive serialization`() {
+        val defaults = TouchGestureConfig.fromJson("{}")
+        assertFalse(defaults.tripleTapEnabled)
+        assertFalse(defaults.twoFingerDoubleTapEnabled)
+
+        val config = TouchGestureConfig(
+            tripleTapEnabled = true,
+            tripleTapAction = ACTION_RIGHT_CLICK,
+            tripleTapDelay = 450,
+            twoFingerDoubleTapEnabled = true,
+            twoFingerDoubleTapAction = TouchGestureConfig.ACTION_KEY_ESC,
+            twoFingerDoubleTapDelay = 500,
+        )
+
+        assertEquals(config, TouchGestureConfig.fromJson(config.toJson()))
+    }
+
+    @Test
     fun `new touch options are written to json`() {
         val config = TouchGestureConfig(
             holdMouseButtonWhileTouchingEnabled = true,

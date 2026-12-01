@@ -174,6 +174,25 @@ fun TouchGestureSettingsDialog(
                     )
                 }
 
+                // ── Triple-Tap (customisable action + delay) ─────────────
+                GestureRow(
+                    title = stringResource(R.string.gesture_triple_tap),
+                    subtitle = tapHoldActionLabel(config.tripleTapAction),
+                    enabled = config.tripleTapEnabled,
+                    onEnabledChange = { config = config.copy(tripleTapEnabled = it) },
+                ) {
+                    TapHoldActionPicker(
+                        currentAction = config.tripleTapAction,
+                        onActionSelected = { config = config.copy(tripleTapAction = it) },
+                    )
+                    DelayTextField(
+                        label = stringResource(R.string.gesture_triple_tap_delay),
+                        value = config.tripleTapDelay,
+                        valueRange = 0..5000,
+                        onValueChange = { config = config.copy(tripleTapDelay = it) },
+                    )
+                }
+
                 // ── Long Press (customisable action + delay) ─────────────
                 GestureRow(
                     title = stringResource(R.string.gesture_long_press),
@@ -232,6 +251,25 @@ fun TouchGestureSettingsDialog(
                     TapHoldActionPicker(
                         currentAction = config.twoFingerTapAction,
                         onActionSelected = { config = config.copy(twoFingerTapAction = it) },
+                    )
+                }
+
+                // ── Two-Finger Double-Tap (customisable action + delay) ──
+                GestureRow(
+                    title = stringResource(R.string.gesture_two_finger_double_tap),
+                    subtitle = tapHoldActionLabel(config.twoFingerDoubleTapAction),
+                    enabled = config.twoFingerDoubleTapEnabled,
+                    onEnabledChange = { config = config.copy(twoFingerDoubleTapEnabled = it) },
+                ) {
+                    TapHoldActionPicker(
+                        currentAction = config.twoFingerDoubleTapAction,
+                        onActionSelected = { config = config.copy(twoFingerDoubleTapAction = it) },
+                    )
+                    DelayTextField(
+                        label = stringResource(R.string.gesture_two_finger_double_tap_delay),
+                        value = config.twoFingerDoubleTapDelay,
+                        valueRange = 0..5000,
+                        onValueChange = { config = config.copy(twoFingerDoubleTapDelay = it) },
                     )
                 }
 

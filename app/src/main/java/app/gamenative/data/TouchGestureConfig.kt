@@ -30,6 +30,11 @@ data class TouchGestureConfig(
     val doubleTapAction: String = ACTION_LEFT_CLICK,
     val doubleTapDelay: Int = DEFAULT_DELAY_MS,
 
+    // 4b. Triple-Tap — customizable action; fires on the third quick tap, disabled by default
+    val tripleTapEnabled: Boolean = false,
+    val tripleTapAction: String = ACTION_SHOW_KEYBOARD,
+    val tripleTapDelay: Int = DEFAULT_DELAY_MS,
+
     // 5. Two-Finger Drag (camera pan) — customizable action
     val twoFingerDragEnabled: Boolean = true,
     val twoFingerDragAction: String = PAN_ARROW_KEYS,
@@ -41,6 +46,11 @@ data class TouchGestureConfig(
     // 7. Two-Finger Tap — customizable action
     val twoFingerTapEnabled: Boolean = true,
     val twoFingerTapAction: String = ACTION_RIGHT_CLICK,
+
+    // 7b. Two-Finger Double-Tap — replaces the second quick two-finger tap, disabled by default
+    val twoFingerDoubleTapEnabled: Boolean = false,
+    val twoFingerDoubleTapAction: String = ACTION_OPEN_RADIAL_MENU,
+    val twoFingerDoubleTapDelay: Int = DEFAULT_DELAY_MS,
 
     // 8. Two-Finger Hold — customizable action + delay
     val twoFingerHoldEnabled: Boolean = true,
@@ -99,12 +109,18 @@ data class TouchGestureConfig(
             put(KEY_DOUBLE_TAP_ENABLED, doubleTapEnabled)
             put(KEY_DOUBLE_TAP_ACTION, doubleTapAction)
             put(KEY_DOUBLE_TAP_DELAY, doubleTapDelay)
+            put(KEY_TRIPLE_TAP_ENABLED, tripleTapEnabled)
+            put(KEY_TRIPLE_TAP_ACTION, tripleTapAction)
+            put(KEY_TRIPLE_TAP_DELAY, tripleTapDelay)
             put(KEY_TWO_FINGER_DRAG_ENABLED, twoFingerDragEnabled)
             put(KEY_TWO_FINGER_DRAG_ACTION, twoFingerDragAction)
             put(KEY_PINCH_ENABLED, pinchEnabled)
             put(KEY_PINCH_ACTION, pinchAction)
             put(KEY_TWO_FINGER_TAP_ENABLED, twoFingerTapEnabled)
             put(KEY_TWO_FINGER_TAP_ACTION, twoFingerTapAction)
+            put(KEY_TWO_FINGER_DOUBLE_TAP_ENABLED, twoFingerDoubleTapEnabled)
+            put(KEY_TWO_FINGER_DOUBLE_TAP_ACTION, twoFingerDoubleTapAction)
+            put(KEY_TWO_FINGER_DOUBLE_TAP_DELAY, twoFingerDoubleTapDelay)
             put(KEY_TWO_FINGER_HOLD_ENABLED, twoFingerHoldEnabled)
             put(KEY_TWO_FINGER_HOLD_ACTION, twoFingerHoldAction)
             put(KEY_TWO_FINGER_HOLD_MOUSE_BEHAVIOR, twoFingerHoldMouseBehavior)
@@ -186,12 +202,18 @@ data class TouchGestureConfig(
         private const val KEY_DOUBLE_TAP_ENABLED = "doubleTapEnabled"
         private const val KEY_DOUBLE_TAP_ACTION = "doubleTapAction"
         private const val KEY_DOUBLE_TAP_DELAY = "doubleTapDelay"
+        private const val KEY_TRIPLE_TAP_ENABLED = "tripleTapEnabled"
+        private const val KEY_TRIPLE_TAP_ACTION = "tripleTapAction"
+        private const val KEY_TRIPLE_TAP_DELAY = "tripleTapDelay"
         private const val KEY_TWO_FINGER_DRAG_ENABLED = "twoFingerDragEnabled"
         private const val KEY_TWO_FINGER_DRAG_ACTION = "twoFingerDragAction"
         private const val KEY_PINCH_ENABLED = "pinchEnabled"
         private const val KEY_PINCH_ACTION = "pinchAction"
         private const val KEY_TWO_FINGER_TAP_ENABLED = "twoFingerTapEnabled"
         private const val KEY_TWO_FINGER_TAP_ACTION = "twoFingerTapAction"
+        private const val KEY_TWO_FINGER_DOUBLE_TAP_ENABLED = "twoFingerDoubleTapEnabled"
+        private const val KEY_TWO_FINGER_DOUBLE_TAP_ACTION = "twoFingerDoubleTapAction"
+        private const val KEY_TWO_FINGER_DOUBLE_TAP_DELAY = "twoFingerDoubleTapDelay"
         private const val KEY_TWO_FINGER_HOLD_ENABLED = "twoFingerHoldEnabled"
         private const val KEY_TWO_FINGER_HOLD_ACTION = "twoFingerHoldAction"
         private const val KEY_TWO_FINGER_HOLD_MOUSE_BEHAVIOR = "twoFingerHoldMouseBehavior"
@@ -251,12 +273,21 @@ data class TouchGestureConfig(
                     doubleTapEnabled = obj.optBoolean(KEY_DOUBLE_TAP_ENABLED, true),
                     doubleTapAction = obj.optString(KEY_DOUBLE_TAP_ACTION, ACTION_LEFT_CLICK),
                     doubleTapDelay = obj.optInt(KEY_DOUBLE_TAP_DELAY, DEFAULT_DELAY_MS),
+                    tripleTapEnabled = obj.optBoolean(KEY_TRIPLE_TAP_ENABLED, false),
+                    tripleTapAction = obj.optString(KEY_TRIPLE_TAP_ACTION, ACTION_SHOW_KEYBOARD),
+                    tripleTapDelay = obj.optInt(KEY_TRIPLE_TAP_DELAY, DEFAULT_DELAY_MS),
                     twoFingerDragEnabled = obj.optBoolean(KEY_TWO_FINGER_DRAG_ENABLED, true),
                     twoFingerDragAction = obj.optString(KEY_TWO_FINGER_DRAG_ACTION, PAN_ARROW_KEYS),
                     pinchEnabled = obj.optBoolean(KEY_PINCH_ENABLED, true),
                     pinchAction = obj.optString(KEY_PINCH_ACTION, ZOOM_SCROLL_WHEEL),
                     twoFingerTapEnabled = obj.optBoolean(KEY_TWO_FINGER_TAP_ENABLED, true),
                     twoFingerTapAction = obj.optString(KEY_TWO_FINGER_TAP_ACTION, ACTION_RIGHT_CLICK),
+                    twoFingerDoubleTapEnabled = obj.optBoolean(KEY_TWO_FINGER_DOUBLE_TAP_ENABLED, false),
+                    twoFingerDoubleTapAction = obj.optString(
+                        KEY_TWO_FINGER_DOUBLE_TAP_ACTION,
+                        ACTION_OPEN_RADIAL_MENU,
+                    ),
+                    twoFingerDoubleTapDelay = obj.optInt(KEY_TWO_FINGER_DOUBLE_TAP_DELAY, DEFAULT_DELAY_MS),
                     twoFingerHoldEnabled = obj.optBoolean(KEY_TWO_FINGER_HOLD_ENABLED, false),
                     twoFingerHoldAction = obj.optString(KEY_TWO_FINGER_HOLD_ACTION, ACTION_MIDDLE_CLICK),
                     twoFingerHoldMouseBehavior = normalizeMouseBehavior(

@@ -85,11 +85,16 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
     private boolean longPressTriggered;
     private boolean longPressActionHeld, twoFingerHoldActionHeld, threeFingerHoldActionHeld;
 
-    // Double-tap detection
+    // Double/triple-tap detection
     private long lastTapTime;
     private float lastTapX;
     private float lastTapY;
-    private boolean doubleTapDetected;
+    // Quick consecutive taps so far that a following tap can still build on (0 = none)
+    private int tapStreak;
+    // Position of the current touch in the streak (1 = single, 2 = double, 3 = triple)
+    private int currentTapIndex;
+    // True when a double/triple tap already fired on DOWN, so UP must not send a tap
+    private boolean multiTapDetected;
 
     // Drag tracking (box selection)
     private boolean isDragging;
@@ -108,6 +113,11 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
     // Two-finger tap detection
     private boolean twoFingerTapPossible;
     private boolean twoFingerTapFired;
+    // Two-finger double-tap detection: a two-finger tap waits for the configured
+    // delay in case a second one follows (time/midpoint of the pending tap)
+    private Runnable pendingTwoFingerTap;
+    private long lastTwoFingerTapTime;
+    private float lastTwoFingerTapX, lastTwoFingerTapY;
     // Track which WASD/arrow keys are currently held
     private boolean panKeyUp, panKeyDown, panKeyLeft, panKeyRight;
     // True when finger has moved beyond tap tolerance (prevents spurious tap on lift)
@@ -828,7 +838,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
         int y = (int) pt[1];
 
         longPressTriggered = longPressActionHeld = false;
-        doubleTapDetected = false;
+        multiTapDetected = false;
         isDragging = false;
         dragButtonPressed = false;
         holdMouseButtonTouchActive = false;
@@ -854,6 +864,15 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
         singleFingerLastRawX = touchDownRawX;
         singleFingerLastRawY = touchDownRawY;
 
+        if (gestureConfig.getHoldMouseButtonWhileTouchingEnabled()) {
+            resolvePendingTaps();
+            currentTapIndex = 1;
+        } else {
+            currentTapIndex = nextTapIndex(x, y);
+        }
+        // The streak continues only if this touch ends as a tap (recorded on UP)
+        tapStreak = 0;
+
         // Move cursor to touch point
         moveCursorTo(x, y);
 
@@ -862,33 +881,17 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
             return;
         }
 
-        // Double-tap detection
-        if (gestureConfig.getDoubleTapEnabled()) {
-            long now = System.currentTimeMillis();
-            float dist = (float) Math.hypot(x - lastTapX, y - lastTapY);
-            if ((now - lastTapTime) < gestureConfig.getDoubleTapDelay()
-                    && dist < TouchGestureConfig.DOUBLE_TAP_DISTANCE_PX) {
-                cancelLongPressTimer();
-                doubleTapDetected = true;
-                String doubleTapAction = gestureConfig.getDoubleTapAction();
-                injectClick(doubleTapAction);
-                injectRelease(doubleTapAction);
-                if (TouchGestureConfig.ACTION_LEFT_CLICK.equals(doubleTapAction)) {
-                    // Left click becomes two rapid clicks so Windows/Wine
-                    // reliably recognises the double-click pattern.
-                    injectClick(doubleTapAction);
-                    injectRelease(doubleTapAction);
-                }
-                notifyHighlight(event.getX(actionIndex), event.getY(actionIndex));
-                notifyGesture("Double-Tap");
-                lastTapTime = 0; // reset so triple doesn't fire
-                return;
-            }
+        // Double/triple tap fires immediately on DOWN; UP then sends no tap
+        if (currentTapIndex == 3 || (currentTapIndex == 2 && gestureConfig.getDoubleTapEnabled())) {
+            multiTapDetected = true;
+            fireMultiTap(currentTapIndex, event.getX(actionIndex), event.getY(actionIndex));
+            return;
         }
 
         // Schedule long-press
         if (gestureConfig.getLongPressEnabled()) {
             longPressRunnable = () -> {
+                resolvePendingTaps();
                 longPressTriggered = true;
                 setRadialMenuGesturePoint(touchDownRawX, touchDownRawY);
                 longPressActionHeld = injectHoldAction(
@@ -901,6 +904,113 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
         }
 
         // Tap: immediate cursor move (press is deferred to UP for click, or MOVE for drag)
+    }
+
+    /**
+     * Position of a new touch-down in the quick-tap streak: 2 or 3 when it lands within
+     * the Double-/Triple-Tap delay and close enough to the previous tap, otherwise 1.
+     */
+    private int nextTapIndex(int x, int y) {
+        if (tapStreak <= 0) return 1;
+        int candidate = tapStreak + 1;
+        long gap = System.currentTimeMillis() - lastTapTime;
+        float dist = (float) Math.hypot(x - lastTapX, y - lastTapY);
+        return gap < tapWindowMs(candidate) && dist < TouchGestureConfig.DOUBLE_TAP_DISTANCE_PX
+                ? candidate
+                : 1;
+    }
+
+    /** True when a streak of {@code taps} quick taps could still grow into an enabled gesture. */
+    private boolean canExtendTapStreak(int taps) {
+        if (taps == 1) return gestureConfig.getDoubleTapEnabled() || gestureConfig.getTripleTapEnabled();
+        if (taps == 2) return gestureConfig.getTripleTapEnabled();
+        return false;
+    }
+
+    /** Max time from one tap's UP to the next tap's DOWN for that tap to count as tap number {@code tapIndex}. */
+    private int tapWindowMs(int tapIndex) {
+        if (tapIndex == 2 && gestureConfig.getDoubleTapEnabled()) return gestureConfig.getDoubleTapDelay();
+        return gestureConfig.getTripleTapDelay();
+    }
+
+    /** Sends a two-finger tap still waiting for a possible two-finger double-tap. */
+    private void resolvePendingTaps() {
+        resolvePendingTwoFingerTap();
+    }
+
+    private void cancelPendingTaps() {
+        removeCallbacks(pendingTwoFingerTap);
+        pendingTwoFingerTap = null;
+        tapStreak = 0;
+    }
+
+    /** Records a finished tap so the next DOWN can continue the streak. */
+    private void recordTap(float x, float y, int taps) {
+        tapStreak = canExtendTapStreak(taps) ? taps : 0;
+        lastTapTime = System.currentTimeMillis();
+        lastTapX = x;
+        lastTapY = y;
+    }
+
+    private void fireTap(float x, float y, float viewX, float viewY) {
+        if (!gestureConfig.getTapEnabled()) return;
+        // Release the previous tap's deferred release before pressing again
+        flushPendingTapRelease();
+        String tapAction = gestureConfig.getTapAction();
+        moveCursorTo((int) x, (int) y);
+        setRadialMenuGesturePoint(viewX, viewY);
+        injectClick(tapAction);
+        notifyHighlight(viewX, viewY);
+        notifyGesture("Tap");
+        delayedPressAction = tapAction;
+        delayedPress = () -> {
+            injectRelease(tapAction);
+            delayedPressAction = null;
+            delayedPress = null;
+        };
+        postDelayed(delayedPress, CLICK_DELAYED_TIME);
+    }
+
+    /** Fires the Double-Tap (tapIndex 2) or Triple-Tap (tapIndex 3) action at the cursor. */
+    private void fireMultiTap(int tapIndex, float viewX, float viewY) {
+        cancelLongPressTimer();
+        flushPendingTapRelease();
+        setRadialMenuGesturePoint(viewX, viewY);
+        if (tapIndex == 3) {
+            String tripleTapAction = gestureConfig.getTripleTapAction();
+            injectClick(tripleTapAction);
+            injectRelease(tripleTapAction);
+            notifyGesture("Triple-Tap");
+        } else {
+            String doubleTapAction = gestureConfig.getDoubleTapAction();
+            injectClick(doubleTapAction);
+            injectRelease(doubleTapAction);
+            if (TouchGestureConfig.ACTION_LEFT_CLICK.equals(doubleTapAction)) {
+                // Left click becomes two rapid clicks so Windows/Wine
+                // reliably recognises the double-click pattern.
+                injectClick(doubleTapAction);
+                injectRelease(doubleTapAction);
+            }
+            notifyGesture("Double-Tap");
+        }
+        notifyHighlight(viewX, viewY);
+    }
+
+    private void resolvePendingTwoFingerTap() {
+        if (pendingTwoFingerTap == null) return;
+        removeCallbacks(pendingTwoFingerTap);
+        pendingTwoFingerTap = null;
+        fireTwoFingerTap(gestureConfig.getTwoFingerTapAction(), "2F Tap", lastTwoFingerTapX, lastTwoFingerTapY);
+    }
+
+    private void fireTwoFingerTap(String action, String gestureName, float midX, float midY) {
+        float[] pt = XForm.transformPoint(xform, midX, midY);
+        moveCursorTo((int) pt[0], (int) pt[1]);
+        setRadialMenuGesturePoint(midX, midY);
+        injectClick(action);
+        injectRelease(action);
+        notifyHighlight(midX, midY);
+        notifyGesture(gestureName);
     }
 
     // ── Second+ finger down ──────────────────────────────────────────
@@ -918,6 +1028,8 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
         finishHoldMouseButtonTouch();
         cancelLongPressTimer();
         cancelDrag();
+        // A second finger ends any single-finger double/triple-tap streak
+        tapStreak = 0;
 
         if (gestureFingerCount == 2 && gestureOwnedPointerIds.size() >= 2) {
             twoFingerTapPossible = true;
@@ -948,6 +1060,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
             // Schedule two-finger hold
             if (gestureConfig.getTwoFingerHoldEnabled()) {
                 twoFingerHoldRunnable = () -> {
+                    resolvePendingTwoFingerTap();
                     twoFingerHoldTriggered = true;
                     twoFingerTapPossible = false;
                     setRadialMenuGesturePoint(
@@ -1004,6 +1117,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
 
         // Detect drag start
         if (!isDragging && gestureConfig.getDragEnabled()) {
+            resolvePendingTaps();
             String dragAction = gestureConfig.getDragAction();
             isDragging = true;
             dragButtonPressed = true;
@@ -1104,6 +1218,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
             if (accumulatedPinchDelta + accumulatedPanDelta > (float) gestureConfig.getGestureThreshold()) {
                 // Enough movement to lock into a gesture — no longer a tap or hold
                 twoFingerTapPossible = false;
+                resolvePendingTwoFingerTap();
                 cancelTwoFingerHoldTimer();
                 // #4: Ratio comparison — pinch must dominate by PINCH_RATIO_THRESHOLD to be zoom
                 if (accumulatedPinchDelta > accumulatedPanDelta * PINCH_RATIO_THRESHOLD
@@ -1201,16 +1316,31 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
         }
         // Two-finger tap detection
         else if (twoFingerTapPossible && !twoFingerDragging && gestureConfig.getTwoFingerTapEnabled()) {
-            // Move cursor to midpoint between the two fingers
+            // Midpoint between the two fingers
             float midX = (twoFingerLastX0 + twoFingerLastX1) / 2f;
             float midY = (twoFingerLastY0 + twoFingerLastY1) / 2f;
-            float[] pt = XForm.transformPoint(xform, midX, midY);
-            moveCursorTo((int) pt[0], (int) pt[1]);
-            setRadialMenuGesturePoint(midX, midY);
-            injectClick(gestureConfig.getTwoFingerTapAction());
-            injectRelease(gestureConfig.getTwoFingerTapAction());
-            notifyHighlight(midX, midY);
-            notifyGesture("2F Tap");
+            boolean isDoubleTap = pendingTwoFingerTap != null
+                    && twoFingerDownTime - lastTwoFingerTapTime < gestureConfig.getTwoFingerDoubleTapDelay()
+                    && Math.hypot(midX - lastTwoFingerTapX, midY - lastTwoFingerTapY)
+                        < TouchGestureConfig.DOUBLE_TAP_DISTANCE_PX;
+            if (isDoubleTap) {
+                // Second tap in time: replaces the pending two-finger tap
+                removeCallbacks(pendingTwoFingerTap);
+                pendingTwoFingerTap = null;
+                fireTwoFingerTap(gestureConfig.getTwoFingerDoubleTapAction(), "2F Double-Tap", midX, midY);
+            } else {
+                resolvePendingTwoFingerTap();
+                if (gestureConfig.getTwoFingerDoubleTapEnabled()) {
+                    // Wait for the configured delay in case a second two-finger tap follows
+                    lastTwoFingerTapTime = System.currentTimeMillis();
+                    lastTwoFingerTapX = midX;
+                    lastTwoFingerTapY = midY;
+                    pendingTwoFingerTap = this::resolvePendingTwoFingerTap;
+                    postDelayed(pendingTwoFingerTap, gestureConfig.getTwoFingerDoubleTapDelay());
+                } else {
+                    fireTwoFingerTap(gestureConfig.getTwoFingerTapAction(), "2F Tap", midX, midY);
+                }
+            }
             twoFingerTapFired = true;
         }
         releasePanKeys();
@@ -1256,16 +1386,14 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
             releaseAllDragButtons();
             dragButtonPressed = false;
             isDragging = false;
-            // Record for double-tap even though this was a drag
-            lastTapTime = System.currentTimeMillis();
-            lastTapX = pt[0];
-            lastTapY = pt[1];
             return;
         }
 
-        // Double-tap already sent its clicks on DOWN — skip the tap on UP
-        if (doubleTapDetected) {
-            doubleTapDetected = false;
+        // Double/triple-tap already sent its clicks on DOWN — skip the tap on UP.
+        // A double-tap can still grow into a triple-tap.
+        if (multiTapDetected) {
+            multiTapDetected = false;
+            recordTap(pt[0], pt[1], currentTapIndex);
             return;
         }
 
@@ -1281,36 +1409,14 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
             return;
         }
 
-        // Simple tap — only if finger stayed within tap tolerance
-        if (gestureConfig.getTapEnabled() && !movedBeyondTapThreshold) {
-            if (delayedPress != null) {
-                // If there's a new single tap within 'CLICK_DELAYED_TIME' ms
-                // Immediately release the previous down click
-                removeCallbacks(delayedPress);
-                injectRelease(delayedPressAction);
-                delayedPressAction = null;
-            }
-            String tapAction = gestureConfig.getTapAction();
-            moveCursorTo((int) pt[0], (int) pt[1]);
-            setRadialMenuGesturePoint(event.getX(actionIndex), event.getY(actionIndex));
-            injectClick(tapAction);
-            notifyHighlight(event.getX(actionIndex), event.getY(actionIndex));
-            notifyGesture("Tap");
-            delayedPressAction = tapAction;
-            delayedPress = () -> {
-                injectRelease(tapAction);
-                delayedPressAction = null;
-                delayedPress = null;
-            };
-            postDelayed(delayedPress, CLICK_DELAYED_TIME);
-        }
-
-        // Record for double-tap detection (even if tap itself is disabled,
-        // so double-tap can still prime from single touch-ups)
-        if (!movedBeyondTapThreshold && (gestureConfig.getTapEnabled() || gestureConfig.getDoubleTapEnabled())) {
-            lastTapTime = System.currentTimeMillis();
-            lastTapX = pt[0];
-            lastTapY = pt[1];
+        if (movedBeyondTapThreshold) {
+            // Not a tap: send a two-finger tap still waiting for a follow-up
+            resolvePendingTaps();
+        } else {
+            // Tap — a pending two-finger tap can no longer become a double-tap
+            resolvePendingTwoFingerTap();
+            fireTap(pt[0], pt[1], event.getX(actionIndex), event.getY(actionIndex));
+            recordTap(pt[0], pt[1], currentTapIndex);
         }
         movedBeyondTapThreshold = false;
     }
@@ -1361,13 +1467,15 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
         holdMouseButtonTouchAction = null;
         multiFingerGestureUsed = false;
         movedBeyondTapThreshold = false;
-        doubleTapDetected = false;
+        multiTapDetected = false;
+        cancelPendingTaps();
         gestureOwnedPointerIds.clear();
         gestureFingerCount = 0;
     }
 
     // ── Three-finger down ───────────────────────────────────────────
     private void handleTsThreeFingerDown(MotionEvent event) {
+        resolvePendingTaps();
         flushPendingHoldClickRelease();
         cancelLongPressTimer();
         cancelDrag();

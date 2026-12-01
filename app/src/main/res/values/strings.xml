@@ -433,9 +433,13 @@
     <string name="gesture_double_tap">Double-Tap</string>
     <string name="gesture_double_tap_subtitle">Double Left Click</string>
     <string name="gesture_double_tap_delay">Double-Tap Delay (ms)</string>
+    <string name="gesture_triple_tap">Triple-Tap</string>
+    <string name="gesture_triple_tap_delay">Triple-Tap Delay (ms)</string>
     <string name="gesture_two_finger_drag">Two-Finger Drag</string>
     <string name="gesture_pinch">Pinch In/Out</string>
     <string name="gesture_two_finger_tap">Two-Finger Tap</string>
+    <string name="gesture_two_finger_double_tap">Two-Finger Double-Tap</string>
+    <string name="gesture_two_finger_double_tap_delay">Two-Finger Double-Tap Delay (ms)</string>
     <string name="gesture_action_left_click">Left Click</string>
     <string name="gesture_action_right_click">Right Click</string>
     <string name="gesture_action_middle_click">Middle Click</string>
