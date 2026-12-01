@@ -45,6 +45,35 @@ class TouchGestureConfigTest {
     }
 
     @Test
+    fun `split taps by screen half resolves per side and survives serialization`() {
+        val defaults = TouchGestureConfig.fromJson("{}")
+        assertFalse(defaults.splitTapsByScreenHalf)
+
+        val config = TouchGestureConfig(
+            doubleTapAction = ACTION_RIGHT_CLICK,
+            tripleTapEnabled = false,
+            splitTapsByScreenHalf = true,
+            doubleTapRightEnabled = false,
+            doubleTapRightAction = TouchGestureConfig.ACTION_KEY_ESC,
+            tripleTapRightEnabled = true,
+            tripleTapRightAction = TouchGestureConfig.ACTION_SHOW_KEYBOARD,
+        )
+
+        assertEquals(config, TouchGestureConfig.fromJson(config.toJson()))
+        assertTrue(config.isDoubleTapEnabled(rightHalf = false))
+        assertFalse(config.isDoubleTapEnabled(rightHalf = true))
+        assertEquals(ACTION_RIGHT_CLICK, config.doubleTapActionFor(rightHalf = false))
+        assertEquals(TouchGestureConfig.ACTION_KEY_ESC, config.doubleTapActionFor(rightHalf = true))
+        assertFalse(config.isTripleTapEnabled(rightHalf = false))
+        assertTrue(config.isTripleTapEnabled(rightHalf = true))
+
+        // Split off: right half uses the shared fields
+        val unsplit = config.copy(splitTapsByScreenHalf = false)
+        assertTrue(unsplit.isDoubleTapEnabled(rightHalf = true))
+        assertEquals(ACTION_RIGHT_CLICK, unsplit.doubleTapActionFor(rightHalf = true))
+    }
+
+    @Test
     fun `new touch options are written to json`() {
         val config = TouchGestureConfig(
             holdMouseButtonWhileTouchingEnabled = true,

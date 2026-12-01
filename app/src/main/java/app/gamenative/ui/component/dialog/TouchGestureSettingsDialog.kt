@@ -153,7 +153,11 @@ fun TouchGestureSettingsDialog(
 
                 // ── Double-Tap (customisable action + delay) ─────────────
                 GestureRow(
-                    title = stringResource(R.string.gesture_double_tap),
+                    title = if (config.splitTapsByScreenHalf) {
+                        stringResource(R.string.gesture_double_tap_left_half)
+                    } else {
+                        stringResource(R.string.gesture_double_tap)
+                    },
                     subtitle = if (config.doubleTapAction == TouchGestureConfig.ACTION_LEFT_CLICK) {
                         stringResource(R.string.gesture_double_tap_subtitle)
                     } else {
@@ -176,7 +180,11 @@ fun TouchGestureSettingsDialog(
 
                 // ── Triple-Tap (customisable action + delay) ─────────────
                 GestureRow(
-                    title = stringResource(R.string.gesture_triple_tap),
+                    title = if (config.splitTapsByScreenHalf) {
+                        stringResource(R.string.gesture_triple_tap_left_half)
+                    } else {
+                        stringResource(R.string.gesture_triple_tap)
+                    },
                     subtitle = tapHoldActionLabel(config.tripleTapAction),
                     enabled = config.tripleTapEnabled,
                     onEnabledChange = { config = config.copy(tripleTapEnabled = it) },
@@ -191,6 +199,45 @@ fun TouchGestureSettingsDialog(
                         valueRange = 0..5000,
                         onValueChange = { config = config.copy(tripleTapDelay = it) },
                     )
+                }
+
+                // ── Split Double-/Triple-Tap by screen half ──────────────
+                SettingsSwitch(
+                    colors = settingsTileColorsAlt(),
+                    title = { Text(stringResource(R.string.gesture_split_taps_by_screen_half)) },
+                    subtitle = { Text(stringResource(R.string.gesture_split_taps_by_screen_half_subtitle)) },
+                    state = config.splitTapsByScreenHalf,
+                    onCheckedChange = { config = config.copy(splitTapsByScreenHalf = it) },
+                )
+
+                if (config.splitTapsByScreenHalf) {
+                    GestureRow(
+                        title = stringResource(R.string.gesture_double_tap_right_half),
+                        subtitle = if (config.doubleTapRightAction == TouchGestureConfig.ACTION_LEFT_CLICK) {
+                            stringResource(R.string.gesture_double_tap_subtitle)
+                        } else {
+                            tapHoldActionLabel(config.doubleTapRightAction)
+                        },
+                        enabled = config.doubleTapRightEnabled,
+                        onEnabledChange = { config = config.copy(doubleTapRightEnabled = it) },
+                    ) {
+                        TapHoldActionPicker(
+                            currentAction = config.doubleTapRightAction,
+                            onActionSelected = { config = config.copy(doubleTapRightAction = it) },
+                        )
+                    }
+
+                    GestureRow(
+                        title = stringResource(R.string.gesture_triple_tap_right_half),
+                        subtitle = tapHoldActionLabel(config.tripleTapRightAction),
+                        enabled = config.tripleTapRightEnabled,
+                        onEnabledChange = { config = config.copy(tripleTapRightEnabled = it) },
+                    ) {
+                        TapHoldActionPicker(
+                            currentAction = config.tripleTapRightAction,
+                            onActionSelected = { config = config.copy(tripleTapRightAction = it) },
+                        )
+                    }
                 }
 
                 // ── Long Press (customisable action + delay) ─────────────

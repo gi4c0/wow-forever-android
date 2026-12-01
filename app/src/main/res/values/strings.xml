@@ -435,6 +435,12 @@
     <string name="gesture_double_tap_delay">Double-Tap Delay (ms)</string>
     <string name="gesture_triple_tap">Triple-Tap</string>
     <string name="gesture_triple_tap_delay">Triple-Tap Delay (ms)</string>
+    <string name="gesture_split_taps_by_screen_half">Split Double/Triple-Tap by Screen Half</string>
+    <string name="gesture_split_taps_by_screen_half_subtitle">Use different Double-Tap and Triple-Tap actions on the left and right halves of the screen</string>
+    <string name="gesture_double_tap_left_half">Double-Tap (Left Half)</string>
+    <string name="gesture_double_tap_right_half">Double-Tap (Right Half)</string>
+    <string name="gesture_triple_tap_left_half">Triple-Tap (Left Half)</string>
+    <string name="gesture_triple_tap_right_half">Triple-Tap (Right Half)</string>
     <string name="gesture_two_finger_drag">Two-Finger Drag</string>
     <string name="gesture_pinch">Pinch In/Out</string>
     <string name="gesture_two_finger_tap">Two-Finger Tap</string>

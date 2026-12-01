@@ -91,6 +91,8 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
     private float lastTapY;
     // Quick consecutive taps so far that a following tap can still build on (0 = none)
     private int tapStreak;
+    /** True when the current single-finger touch went down on the right half of the view. */
+    private boolean tapOnRightHalf;
     // Position of the current touch in the streak (1 = single, 2 = double, 3 = triple)
     private int currentTapIndex;
     // True when a double/triple tap already fired on DOWN, so UP must not send a tap
@@ -863,6 +865,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
         touchDownRawY = event.getY(actionIndex);
         singleFingerLastRawX = touchDownRawX;
         singleFingerLastRawY = touchDownRawY;
+        tapOnRightHalf = touchDownRawX >= getWidth() / 2f;
 
         if (gestureConfig.getHoldMouseButtonWhileTouchingEnabled()) {
             resolvePendingTaps();
@@ -882,7 +885,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
         }
 
         // Double/triple tap fires immediately on DOWN; UP then sends no tap
-        if (currentTapIndex == 3 || (currentTapIndex == 2 && gestureConfig.getDoubleTapEnabled())) {
+        if (currentTapIndex == 3 || (currentTapIndex == 2 && gestureConfig.isDoubleTapEnabled(tapOnRightHalf))) {
             multiTapDetected = true;
             fireMultiTap(currentTapIndex, event.getX(actionIndex), event.getY(actionIndex));
             return;
@@ -922,14 +925,17 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
 
     /** True when a streak of {@code taps} quick taps could still grow into an enabled gesture. */
     private boolean canExtendTapStreak(int taps) {
-        if (taps == 1) return gestureConfig.getDoubleTapEnabled() || gestureConfig.getTripleTapEnabled();
-        if (taps == 2) return gestureConfig.getTripleTapEnabled();
+        if (taps == 1) {
+            return gestureConfig.isDoubleTapEnabled(tapOnRightHalf)
+                    || gestureConfig.isTripleTapEnabled(tapOnRightHalf);
+        }
+        if (taps == 2) return gestureConfig.isTripleTapEnabled(tapOnRightHalf);
         return false;
     }
 
     /** Max time from one tap's UP to the next tap's DOWN for that tap to count as tap number {@code tapIndex}. */
     private int tapWindowMs(int tapIndex) {
-        if (tapIndex == 2 && gestureConfig.getDoubleTapEnabled()) return gestureConfig.getDoubleTapDelay();
+        if (tapIndex == 2 && gestureConfig.isDoubleTapEnabled(tapOnRightHalf)) return gestureConfig.getDoubleTapDelay();
         return gestureConfig.getTripleTapDelay();
     }
 
@@ -977,12 +983,12 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
         flushPendingTapRelease();
         setRadialMenuGesturePoint(viewX, viewY);
         if (tapIndex == 3) {
-            String tripleTapAction = gestureConfig.getTripleTapAction();
+            String tripleTapAction = gestureConfig.tripleTapActionFor(tapOnRightHalf);
             injectClick(tripleTapAction);
             injectRelease(tripleTapAction);
             notifyGesture("Triple-Tap");
         } else {
-            String doubleTapAction = gestureConfig.getDoubleTapAction();
+            String doubleTapAction = gestureConfig.doubleTapActionFor(tapOnRightHalf);
             injectClick(doubleTapAction);
             injectRelease(doubleTapAction);
             if (TouchGestureConfig.ACTION_LEFT_CLICK.equals(doubleTapAction)) {

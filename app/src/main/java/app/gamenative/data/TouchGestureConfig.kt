@@ -35,6 +35,14 @@ data class TouchGestureConfig(
     val tripleTapAction: String = ACTION_SHOW_KEYBOARD,
     val tripleTapDelay: Int = DEFAULT_DELAY_MS,
 
+    // 4c. Split Double-/Triple-Tap by screen half. When on, the fields above apply to the
+    // left half and the right-half fields below apply to the right half. Delays are shared.
+    val splitTapsByScreenHalf: Boolean = false,
+    val doubleTapRightEnabled: Boolean = true,
+    val doubleTapRightAction: String = ACTION_LEFT_CLICK,
+    val tripleTapRightEnabled: Boolean = false,
+    val tripleTapRightAction: String = ACTION_SHOW_KEYBOARD,
+
     // 5. Two-Finger Drag (camera pan) — customizable action
     val twoFingerDragEnabled: Boolean = true,
     val twoFingerDragAction: String = PAN_ARROW_KEYS,
@@ -112,6 +120,11 @@ data class TouchGestureConfig(
             put(KEY_TRIPLE_TAP_ENABLED, tripleTapEnabled)
             put(KEY_TRIPLE_TAP_ACTION, tripleTapAction)
             put(KEY_TRIPLE_TAP_DELAY, tripleTapDelay)
+            put(KEY_SPLIT_TAPS_BY_SCREEN_HALF, splitTapsByScreenHalf)
+            put(KEY_DOUBLE_TAP_RIGHT_ENABLED, doubleTapRightEnabled)
+            put(KEY_DOUBLE_TAP_RIGHT_ACTION, doubleTapRightAction)
+            put(KEY_TRIPLE_TAP_RIGHT_ENABLED, tripleTapRightEnabled)
+            put(KEY_TRIPLE_TAP_RIGHT_ACTION, tripleTapRightAction)
             put(KEY_TWO_FINGER_DRAG_ENABLED, twoFingerDragEnabled)
             put(KEY_TWO_FINGER_DRAG_ACTION, twoFingerDragAction)
             put(KEY_PINCH_ENABLED, pinchEnabled)
@@ -140,6 +153,21 @@ data class TouchGestureConfig(
             put(KEY_MOUSE_DRAG_MOVEMENT_MODE, mouseDragMovementMode)
         }.toString()
     }
+
+    // ── Screen-half resolution for Double-/Triple-Tap ────────────────────
+
+    /** Whether Double-Tap is enabled for a tap on the right ([rightHalf]) or left half of the screen. */
+    fun isDoubleTapEnabled(rightHalf: Boolean): Boolean =
+        if (splitTapsByScreenHalf && rightHalf) doubleTapRightEnabled else doubleTapEnabled
+
+    fun doubleTapActionFor(rightHalf: Boolean): String =
+        if (splitTapsByScreenHalf && rightHalf) doubleTapRightAction else doubleTapAction
+
+    fun isTripleTapEnabled(rightHalf: Boolean): Boolean =
+        if (splitTapsByScreenHalf && rightHalf) tripleTapRightEnabled else tripleTapEnabled
+
+    fun tripleTapActionFor(rightHalf: Boolean): String =
+        if (splitTapsByScreenHalf && rightHalf) tripleTapRightAction else tripleTapAction
 
     companion object {
         // ── Delay constants ──────────────────────────────────────────────
@@ -205,6 +233,11 @@ data class TouchGestureConfig(
         private const val KEY_TRIPLE_TAP_ENABLED = "tripleTapEnabled"
         private const val KEY_TRIPLE_TAP_ACTION = "tripleTapAction"
         private const val KEY_TRIPLE_TAP_DELAY = "tripleTapDelay"
+        private const val KEY_SPLIT_TAPS_BY_SCREEN_HALF = "splitTapsByScreenHalf"
+        private const val KEY_DOUBLE_TAP_RIGHT_ENABLED = "doubleTapRightEnabled"
+        private const val KEY_DOUBLE_TAP_RIGHT_ACTION = "doubleTapRightAction"
+        private const val KEY_TRIPLE_TAP_RIGHT_ENABLED = "tripleTapRightEnabled"
+        private const val KEY_TRIPLE_TAP_RIGHT_ACTION = "tripleTapRightAction"
         private const val KEY_TWO_FINGER_DRAG_ENABLED = "twoFingerDragEnabled"
         private const val KEY_TWO_FINGER_DRAG_ACTION = "twoFingerDragAction"
         private const val KEY_PINCH_ENABLED = "pinchEnabled"
@@ -276,6 +309,11 @@ data class TouchGestureConfig(
                     tripleTapEnabled = obj.optBoolean(KEY_TRIPLE_TAP_ENABLED, false),
                     tripleTapAction = obj.optString(KEY_TRIPLE_TAP_ACTION, ACTION_SHOW_KEYBOARD),
                     tripleTapDelay = obj.optInt(KEY_TRIPLE_TAP_DELAY, DEFAULT_DELAY_MS),
+                    splitTapsByScreenHalf = obj.optBoolean(KEY_SPLIT_TAPS_BY_SCREEN_HALF, false),
+                    doubleTapRightEnabled = obj.optBoolean(KEY_DOUBLE_TAP_RIGHT_ENABLED, true),
+                    doubleTapRightAction = obj.optString(KEY_DOUBLE_TAP_RIGHT_ACTION, ACTION_LEFT_CLICK),
+                    tripleTapRightEnabled = obj.optBoolean(KEY_TRIPLE_TAP_RIGHT_ENABLED, false),
+                    tripleTapRightAction = obj.optString(KEY_TRIPLE_TAP_RIGHT_ACTION, ACTION_SHOW_KEYBOARD),
                     twoFingerDragEnabled = obj.optBoolean(KEY_TWO_FINGER_DRAG_ENABLED, true),
                     twoFingerDragAction = obj.optString(KEY_TWO_FINGER_DRAG_ACTION, PAN_ARROW_KEYS),
                     pinchEnabled = obj.optBoolean(KEY_PINCH_ENABLED, true),
