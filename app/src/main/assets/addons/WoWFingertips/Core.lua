@@ -22,7 +22,6 @@ local DEFAULTS = {
     slot = 145,       -- first action slot used (default: slots of bars 6-8)
     fade = true,       -- fade buttons out of combat
     fadeAlpha = 0.35,  -- alpha when faded
-    lockSpells = true, -- block dragging spells off the buttons (dropping onto them still works)
     left = { x = 470, y = 250 },  -- arc center, from BOTTOMLEFT
     right = { x = 470, y = 250 }, -- arc center, from BOTTOMRIGHT
     chatHidden = true,            -- chat windows hidden until the chat button is tapped
@@ -35,7 +34,7 @@ local DEFAULTS = {
     interactKey = true,           -- F12 = interact with nearest corpse/NPC/object (Interact.lua)
 }
 
-local BOOLEANS = { fade = true, lockSpells = true, inward = true, chatHidden = true, hideTracker = true, hideBars23 = true, alignSides = true, bottomBar = true, interactKey = true }
+local BOOLEANS = { fade = true, inward = true, chatHidden = true, hideTracker = true, hideBars23 = true, alignSides = true, bottomBar = true, interactKey = true }
 
 -- Numeric options and their allowed range (used by slash commands and the panel).
 ns.RANGES = {
@@ -319,12 +318,6 @@ function ns.Apply()
             b:SetPoint("CENTER", header, "CENTER", mirror * x / scale, y / scale)
             header:SetFrameRef("b" .. i, b)
             b:SetAttribute("action", base + i - 1)
-            -- No drag registration = a swipe starting on the button never picks the spell up.
-            if db.lockSpells then
-                b:RegisterForDrag()
-            else
-                b:RegisterForDrag("LeftButton", "RightButton")
-            end
             b:Show()
         end
         for i = count + 1, #side.buttons do
@@ -424,14 +417,11 @@ local function handleSlash(input)
         ns.SetOption("inward", args[2] ~= "off")
     elseif cmd == "chat" then
         ns.SetOption("chatHidden", not ns.Get("chatHidden"))
-    elseif cmd == "spells" and (args[2] == "lock" or args[2] == "unlock") then
-        ns.SetOption("lockSpells", args[2] == "lock")
-        ns.Print("skills " .. args[2] .. "ed" .. (InCombatLockdown() and " (after combat)" or ""))
     elseif ns.RANGES[cmd] then
         local ok, err = ns.SetOption(cmd, args[2])
         ns.Print(ok and (cmd .. " = " .. tostring(db[cmd])) or err)
     else
-        ns.Print("/fingertips (opens settings) | unlock | lock | reset | chat | fade on|off | inward on|off | mirror on|off | spells lock|unlock")
+        ns.Print("/fingertips (opens settings) | unlock | lock | reset | chat | fade on|off | inward on|off | mirror on|off")
         ns.Print("/fingertips rings|perring|size|gap|radius|angle|slot|fadealpha N")
     end
     if ns.RefreshPanel then ns.RefreshPanel() end
@@ -451,6 +441,7 @@ events:SetScript("OnEvent", function(self, event, arg1)
         db = WoWFingertipsDB
         copyDefaults(DEFAULTS, db)
         db.mode = nil -- removed option (hold/toggle); swap is always a tap toggle now
+        db.lockSpells = nil -- removed option; the game's Lock Action Bars setting covers it
 
         ns.CreateChatButton()
         sides.left = createSide("left", 1)

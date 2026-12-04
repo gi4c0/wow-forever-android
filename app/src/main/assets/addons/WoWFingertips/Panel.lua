@@ -22,9 +22,6 @@ local SLIDERS = {
 }
 
 local CHECKS = {
-    { label = "Lock skills (no dragging them off)",
-      get = function() return ns.Get("lockSpells") end,
-      set = function(on) return ns.SetOption("lockSpells", on) end },
     { label = "Curve arcs inward",
       get = function() return ns.Get("inward") end,
       set = function(on) return ns.SetOption("inward", on) end },

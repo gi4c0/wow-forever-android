@@ -2,7 +2,7 @@
 ## Title: WoW Fingertips
 ## Notes: Touch-friendly controls for phone play: round action buttons on arcs, chat button, compact bottom bar, interact key.
 ## SavedVariables: WoWFingertipsDB
-## Version: 0.6.1
+## Version: 0.6.2
 ## AddonCompartmentFunc: WoWFingertips_TogglePanel
 
 Core.lua
