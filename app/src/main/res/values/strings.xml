@@ -651,6 +651,9 @@
     <string name="radial_menu_preset_common">Common</string>
     <string name="radial_menu_preset_weapons">Weapons</string>
     <string name="gesture_action_open_radial_menu">Open radial menu</string>
+    <string name="gesture_action_toggle_input_controls">Toggle On-screen Controller</string>
+    <string name="input_controls_shown">On-screen Controller: On</string>
+    <string name="input_controls_hidden">On-screen Controller: Off</string>
 
 
     <plurals name="local_mod_file_count">

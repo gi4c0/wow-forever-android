@@ -59,6 +59,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import app.gamenative.MainActivity
@@ -568,6 +569,8 @@ fun XServerScreen(
     val clickHighlightPoints = remember { mutableStateListOf<app.gamenative.ui.component.HighlightPoint>() }
     var debugGestureName by remember { mutableStateOf("") }
     var debugGestureKey by remember { mutableIntStateOf(0) }
+    var statusPillText by remember { mutableStateOf("") }
+    var statusPillKey by remember { mutableIntStateOf(0) }
     var keyboardRequestedFromOverlay by remember { mutableStateOf(false) }
     var shouldForceResumeOnMenuClose by remember { mutableStateOf(false) }
     var showQuickMenu by remember { mutableStateOf(false) }
@@ -1377,6 +1380,8 @@ fun XServerScreen(
             else -> false
         }
     }
+    // The TouchpadView is created once, so its gesture callback reads the latest handler.
+    val latestOnQuickMenuItemSelected by rememberUpdatedState(onQuickMenuItemSelected)
 
     val gameBack: () -> Unit = gameBack@{
         val imeVisible = ViewCompat.getRootWindowInsets(view)
@@ -1938,6 +1943,18 @@ fun XServerScreen(
                         if (anchor.windowToken == null) return@post
                         imeInputReceiver?.showKeyboard()
                             ?: imm.toggleSoftInput(InputMethodManager.SHOW_FORCED, 0)
+                    }
+                }
+
+                // Wire gesture "Toggle On-screen Controller" action to the
+                // same toggle as QuickMenuAction.INPUT_CONTROLS.
+                PluviaApp.touchpadView?.setToggleInputControlsCallback {
+                    PluviaApp.touchpadView?.post {
+                        latestOnQuickMenuItemSelected(QuickMenuAction.INPUT_CONTROLS)
+                        statusPillText = context.getString(
+                            if (areControlsVisible) R.string.input_controls_shown else R.string.input_controls_hidden,
+                        )
+                        statusPillKey++
                     }
                 }
 
@@ -2604,24 +2621,16 @@ fun XServerScreen(
                 kotlinx.coroutines.delay(1200)
                 debugGestureName = ""
             }
-            androidx.compose.foundation.layout.Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = 48.dp),
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                androidx.compose.material3.Text(
-                    text = debugGestureName,
-                    color = androidx.compose.ui.graphics.Color.White,
-                    fontSize = 18.sp,
-                    modifier = Modifier
-                        .background(
-                            androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.6f),
-                            shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
-                        )
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                )
+            TopStatusPill(debugGestureName)
+        }
+
+        // Brief confirmation after a gesture toggles the on-screen controller
+        if (statusPillText.isNotEmpty()) {
+            LaunchedEffect(statusPillKey) {
+                kotlinx.coroutines.delay(1000)
+                statusPillText = ""
             }
+            TopStatusPill(statusPillText)
         }
 
         // Floating toolbar for edit mode (always visible in edit mode)
@@ -2933,6 +2942,29 @@ fun XServerScreen(
 
 /** Lives outside XServerScreen because that composable sits at the dex verifier's 255-register
  * limit — its FocusRequester/effect locals tripped a runtime VerifyError when inlined there. */
+/** Small rounded label at the top center of the game screen. */
+@Composable
+private fun TopStatusPill(text: String) {
+    androidx.compose.foundation.layout.Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(top = 48.dp),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        androidx.compose.material3.Text(
+            text = text,
+            color = androidx.compose.ui.graphics.Color.White,
+            fontSize = 18.sp,
+            modifier = Modifier
+                .background(
+                    androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.6f),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+                )
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+    }
+}
+
 @Composable
 private fun ManualResumeOverlay(onResume: () -> Unit) {
     Box(

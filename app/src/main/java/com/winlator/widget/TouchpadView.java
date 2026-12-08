@@ -186,6 +186,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
     // Show keyboard callback (wired from XServerScreen)
     private Runnable showKeyboardCallback;
     private OpenRadialMenuCallback openRadialMenuCallback;
+    private Runnable toggleInputControlsCallback;
     private float radialMenuGestureX;
     private float radialMenuGestureY;
 
@@ -1750,6 +1751,11 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
             notifyGesture("Radial Menu");
             return false;
         }
+        if (TouchGestureConfig.ACTION_TOGGLE_INPUT_CONTROLS.equals(action)) {
+            if (toggleInputControlsCallback != null) toggleInputControlsCallback.run();
+            notifyGesture("On-screen Controller");
+            return false;
+        }
         if (TouchGestureConfig.ACTION_KEY_TILDE.equals(action)) {
             Binding.KEY_TILDE.inject(xServer, true);
             return true;
@@ -1788,6 +1794,9 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
             return; // One-shot action, no release needed
         }
         if (TouchGestureConfig.ACTION_OPEN_RADIAL_MENU.equals(action)) {
+            return; // One-shot action, no release needed
+        }
+        if (TouchGestureConfig.ACTION_TOGGLE_INPUT_CONTROLS.equals(action)) {
             return; // One-shot action, no release needed
         }
         if (TouchGestureConfig.ACTION_KEY_TILDE.equals(action)) {
@@ -2511,6 +2520,10 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
 
     public void setOpenRadialMenuCallback(OpenRadialMenuCallback callback) {
         this.openRadialMenuCallback = callback;
+    }
+
+    public void setToggleInputControlsCallback(Runnable callback) {
+        this.toggleInputControlsCallback = callback;
     }
 
     public void setClickHighlightListener(ClickHighlightListener listener) {

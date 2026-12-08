@@ -28,6 +28,7 @@ import app.gamenative.data.TouchGestureConfig.Companion.ACTION_MIDDLE_CLICK
 import app.gamenative.data.TouchGestureConfig.Companion.ACTION_OPEN_RADIAL_MENU
 import app.gamenative.data.TouchGestureConfig.Companion.ACTION_RIGHT_CLICK
 import app.gamenative.data.TouchGestureConfig.Companion.ACTION_SHOW_KEYBOARD
+import app.gamenative.data.TouchGestureConfig.Companion.ACTION_TOGGLE_INPUT_CONTROLS
 import app.gamenative.data.TouchGestureConfig.Companion.MOUSE_BEHAVIOR_CLICK
 import app.gamenative.data.TouchGestureConfig.Companion.MOUSE_BEHAVIOR_HOLD
 import app.gamenative.data.TouchGestureConfig.Companion.MOUSE_DRAG_MOVEMENT_DIRECT
@@ -577,6 +578,7 @@ private fun tapHoldSingleActionLabel(action: String): String = when (action) {
     ACTION_MIDDLE_CLICK -> stringResource(R.string.gesture_action_middle_click)
     ACTION_SHOW_KEYBOARD -> stringResource(R.string.gesture_action_show_keyboard)
     ACTION_OPEN_RADIAL_MENU -> stringResource(R.string.gesture_action_open_radial_menu)
+    ACTION_TOGGLE_INPUT_CONTROLS -> stringResource(R.string.gesture_action_toggle_input_controls)
     else -> {
         if (action.startsWith("key_")) {
             keyActionLabel(action)
@@ -691,6 +693,7 @@ private fun buildActionCategories(): List<SettingsActionCategory> {
         actions = listOf(
             ACTION_SHOW_KEYBOARD to stringResource(R.string.gesture_action_show_keyboard),
             ACTION_OPEN_RADIAL_MENU to stringResource(R.string.gesture_action_open_radial_menu),
+            ACTION_TOGGLE_INPUT_CONTROLS to stringResource(R.string.gesture_action_toggle_input_controls),
         )
     )
     val mouse = SettingsActionCategory(

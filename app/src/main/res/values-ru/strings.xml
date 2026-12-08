@@ -513,6 +513,9 @@
     <string name="radial_menu_preset_common">Общие</string>
     <string name="radial_menu_preset_weapons">Оружие</string>
     <string name="gesture_action_open_radial_menu">Открыть радиальное меню</string>
+    <string name="gesture_action_toggle_input_controls">Вкл/выкл экранный контроллер</string>
+    <string name="input_controls_shown">Экранный контроллер: вкл</string>
+    <string name="input_controls_hidden">Экранный контроллер: выкл</string>
 
     <!-- Power Control -->
     <string name="binding_mode_simultaneous">Одновременно</string>
