@@ -65,14 +65,23 @@ public class Keyboard {
 
     public void setKeyPress(byte keycode, int keysym, int shiftedKeysym, boolean autoRepeat) {
         triggerOnKeyPress(keycode, keysym, shiftedKeysym, autoRepeat);
-        pressedKeys.add(keycode);
-        if (isModifier(keycode)) modifiersMask.set(getModifierFlag(keycode));
+        boolean newPress = pressedKeys.add(keycode);
+        if (isLockKey(keycode)) {
+            // Caps Lock and Num Lock latch: each new press flips the modifier and release keeps it,
+            // as on a real X server. Wine compares this state with its own lock state on every key
+            // event and sends a fake lock key press when they differ.
+            if (newPress) {
+                int flag = getModifierFlag(keycode);
+                modifiersMask.set(flag, !modifiersMask.isSet(flag));
+            }
+        }
+        else if (isModifier(keycode)) modifiersMask.set(getModifierFlag(keycode));
     }
 
     public void setKeyRelease(byte keycode) {
         if (pressedKeys.contains(keycode)) {
             pressedKeys.remove(keycode);
-            if (isModifier(keycode)) modifiersMask.unset(getModifierFlag(keycode));
+            if (isModifier(keycode) && !isLockKey(keycode)) modifiersMask.unset(getModifierFlag(keycode));
             triggerOnKeyRelease(keycode);
         }
     }
@@ -435,6 +444,10 @@ public class Keyboard {
                         keycode == XKeycode.KEY_CAPS_LOCK.getId() ||
                         keycode == XKeycode.KEY_NUM_LOCK.getId()
                 ;
+    }
+
+    public static boolean isLockKey(byte keycode) {
+        return keycode == XKeycode.KEY_CAPS_LOCK.getId() || keycode == XKeycode.KEY_NUM_LOCK.getId();
     }
 
     public static int getModifierFlag(byte keycode) {
