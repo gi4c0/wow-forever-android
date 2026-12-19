@@ -27,6 +27,7 @@ local DEFAULTS = {
     chatHidden = true,            -- chat windows hidden until the chat button is tapped
     hideTracker = true,           -- hide the quest/objective tracker
     hideBars23 = true,            -- hide action bars 2 and 3 (phone only: this addon isn't on the PC)
+    hideActionTips = true,        -- no tooltips on action, pet and stance buttons (spellbook keeps them)
     alignSides = false,           -- symmetric: right arc mirrors the left arc's position
     chatButton = { x = 40, y = 330 }, -- chat button center, from BOTTOMLEFT
     bottomBar = true,             -- compact bottom bar: XP bar, big menu + bags, no main action bar
@@ -34,7 +35,7 @@ local DEFAULTS = {
     interactKey = true,           -- F12 = interact with nearest corpse/NPC/object (Interact.lua)
 }
 
-local BOOLEANS = { fade = true, roundedInside = true, chatHidden = true, hideTracker = true, hideBars23 = true, alignSides = true, bottomBar = true, interactKey = true }
+local BOOLEANS = { fade = true, roundedInside = true, chatHidden = true, hideTracker = true, hideBars23 = true, hideActionTips = true, alignSides = true, bottomBar = true, interactKey = true }
 
 -- Numeric options and their allowed range (used by slash commands and the panel).
 ns.RANGES = {

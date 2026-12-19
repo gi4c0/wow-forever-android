@@ -33,6 +33,7 @@ The app ships its own add-on, **WoW Fingertips**, and installs it into `_forever
 - A compact bottom bar with the XP bar, a larger micro menu and bags, and no main action bar.
 - Chat hidden behind a round, movable **Chat** button, and an option to hide the quest tracker.
 - Action bars 2 and 3 hidden on the phone. Turn them on in the game's action bar settings and they still show on a PC.
+- No skill tooltips on action bars, so they don't cover the screen. The spellbook keeps them.
 - F12 interacts with the nearest corpse, NPC or object, with soft-target icons. A two-finger hold sends F12.
 - On login, the **Phone** Edit Mode layout is activated.
 - Settings: type `/fingertips`, or open it from the add-on compartment next to the minimap.

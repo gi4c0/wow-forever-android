@@ -2,7 +2,7 @@
 
 local _, ns = ...
 
-local WIDTH, ROW = 360, 44
+local WIDTH, ROW, CHECK_ROW = 360, 44, 28 -- keeps the window under the 768-unit screen height
 local panel
 local controls = {}
 local refreshing = false
@@ -54,6 +54,9 @@ local CHECKS = {
     { label = "Hide action bars 2 and 3",
       get = function() return ns.Get("hideBars23") end,
       set = function(on) return ns.SetOption("hideBars23", on) end },
+    { label = "Hide skill tooltips on action bars",
+      get = function() return ns.Get("hideActionTips") end,
+      set = function(on) return ns.SetOption("hideActionTips", on) end },
     { label = "Move arcs and Chat button (drag)",
       get = function() return ns.unlocked end,
       set = function(on) ns.SetUnlocked(on) return true end },
@@ -96,7 +99,7 @@ end
 
 local function build()
     panel = CreateFrame("Frame", "WoWFingertipsPanel", UIParent, "BasicFrameTemplateWithInset")
-    panel:SetSize(WIDTH, 60 + #SLIDERS * ROW + #CHECKS * 32 + 40)
+    panel:SetSize(WIDTH, 60 + #SLIDERS * ROW + #CHECKS * CHECK_ROW + 40)
     panel:SetPoint("CENTER")
     panel:SetFrameStrata("DIALOG")
     panel:SetClampedToScreen(true)
@@ -119,7 +122,7 @@ local function build()
     y = y - 4
     for _, def in ipairs(CHECKS) do
         addCheck(def, y)
-        y = y - 32
+        y = y - CHECK_ROW
     end
 
     local reset = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")

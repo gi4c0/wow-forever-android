@@ -4,6 +4,7 @@
 --   * action bars 2 and 3 (settings checkbox only). This addon runs only on the
 --     phone, so the bars stay visible on the PC as long as they are enabled in
 --     the game's action bar settings, which sync between devices.
+--   * tooltips of skills on action bars (settings checkbox only)
 -- Frames are hidden by reparenting them to a hidden frame, so Blizzard's own
 -- Show() calls stay invisible; the original parent is restored when shown again.
 
@@ -88,6 +89,29 @@ function ns.ApplyHiddenUI()
         setHidden(MultiBarBottomRight, db.hideBars23) -- action bar 3
     end
     refreshChatButton()
+end
+
+-- Skill tooltips on action bars. Only action, pet and stance buttons fill the
+-- tooltip through these calls; the spellbook, bags and units use others, so their
+-- tooltips stay.
+local function hideActionTip(tooltip)
+    local db = ns.DB()
+    if db and db.hideActionTips then tooltip:Hide() end
+end
+
+for _, method in ipairs({ "SetAction", "SetPetAction", "SetShapeshift" }) do
+    if GameTooltip[method] then hooksecurefunc(GameTooltip, method, hideActionTip) end
+end
+
+-- Pet buttons write a plain-text tooltip instead of calling SetPetAction for pet
+-- commands, and for everything when the game's enhanced tooltips are off.
+for i = 1, NUM_PET_ACTION_SLOTS or 10 do
+    local b = _G["PetActionButton" .. i]
+    if b then
+        b:HookScript("OnEnter", function(self)
+            if GameTooltip:IsOwned(self) then hideActionTip(GameTooltip) end
+        end)
+    end
 end
 
 function ns.CreateChatButton()
