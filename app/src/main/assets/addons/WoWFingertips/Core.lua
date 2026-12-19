@@ -18,7 +18,7 @@ local DEFAULTS = {
     gap = 8,           -- space between buttons and between arcs
     radius = 140,      -- radius of the inner arc
     angle = 180,       -- direction the left arc faces (deg; 180 = left). Right side is mirrored.
-    inward = false,    -- false: arcs bulge outward (toward `angle`); true: they curve the other way
+    roundedInside = false, -- false: arc ends bend away from the arc center; true: they wrap around it
     slot = 145,       -- first action slot used (default: slots of bars 6-8)
     fade = true,       -- fade buttons out of combat
     fadeAlpha = 0.35,  -- alpha when faded
@@ -34,7 +34,7 @@ local DEFAULTS = {
     interactKey = true,           -- F12 = interact with nearest corpse/NPC/object (Interact.lua)
 }
 
-local BOOLEANS = { fade = true, inward = true, chatHidden = true, hideTracker = true, hideBars23 = true, alignSides = true, bottomBar = true, interactKey = true }
+local BOOLEANS = { fade = true, roundedInside = true, chatHidden = true, hideTracker = true, hideBars23 = true, alignSides = true, bottomBar = true, interactKey = true }
 
 -- Numeric options and their allowed range (used by slash commands and the panel).
 ns.RANGES = {
@@ -224,15 +224,15 @@ end
 
 -- Position of button `n` on ring `ring` relative to the arc center (left side).
 -- Ring k's middle point always sits at radius + (k-1)*step along `angle`.
--- Outward: rings are concentric circles around the arc center.
--- Inward: rings are concentric circles around a far center on the other side
--- (distance `far` along `angle`), so they bend back toward the arc center.
+-- Rounded inside: rings are concentric circles around the arc center.
+-- Rounded out (default): rings are concentric circles around a far center on the
+-- other side (distance `far` along `angle`), so their ends bend away from the arc center.
 -- Concentric rings keep a constant gap between arcs along their whole length.
 local function arcPoint(ring, n, count)
     local step = db.size + db.gap
     local d = db.radius + (ring - 1) * step -- distance of the ring's middle point
     local facing = math.rad(db.angle)
-    if db.inward then
+    if not db.roundedInside then
         local far = 2 * db.radius + (db.rings - 1) * step
         local r = far - d
         local phi = (n - (count + 1) / 2) * step / r
@@ -413,15 +413,15 @@ local function handleSlash(input)
         ns.SetOption("fade", args[2] ~= "off")
     elseif cmd == "mirror" then
         ns.SetOption("alignSides", args[2] ~= "off")
-    elseif cmd == "inward" then
-        ns.SetOption("inward", args[2] ~= "off")
+    elseif cmd == "inside" then
+        ns.SetOption("roundedInside", args[2] ~= "off")
     elseif cmd == "chat" then
         ns.SetOption("chatHidden", not ns.Get("chatHidden"))
     elseif ns.RANGES[cmd] then
         local ok, err = ns.SetOption(cmd, args[2])
         ns.Print(ok and (cmd .. " = " .. tostring(db[cmd])) or err)
     else
-        ns.Print("/fingertips (opens settings) | unlock | lock | reset | chat | fade on|off | inward on|off | mirror on|off")
+        ns.Print("/fingertips (opens settings) | unlock | lock | reset | chat | fade on|off | inside on|off | mirror on|off")
         ns.Print("/fingertips rings|perring|size|gap|radius|angle|slot|fadealpha N")
     end
     if ns.RefreshPanel then ns.RefreshPanel() end
@@ -441,6 +441,7 @@ events:SetScript("OnEvent", function(self, event, arg1)
         db = WoWFingertipsDB
         copyDefaults(DEFAULTS, db)
         db.mode = nil -- removed option (hold/toggle); swap is always a tap toggle now
+        db.inward = nil -- replaced by roundedInside, whose default is the opposite curve
         db.lockSpells = nil -- removed option; the game's Lock Action Bars setting covers it
 
         ns.CreateChatButton()

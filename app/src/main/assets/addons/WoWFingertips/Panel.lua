@@ -22,9 +22,9 @@ local SLIDERS = {
 }
 
 local CHECKS = {
-    { label = "Curve arcs inward",
-      get = function() return ns.Get("inward") end,
-      set = function(on) return ns.SetOption("inward", on) end },
+    { label = "Round arcs inside",
+      get = function() return ns.Get("roundedInside") end,
+      set = function(on) return ns.SetOption("roundedInside", on) end },
     { label = "Mirror sides (symmetrical)",
       get = function() return ns.Get("alignSides") end,
       set = function(on) return ns.SetOption("alignSides", on) end },
