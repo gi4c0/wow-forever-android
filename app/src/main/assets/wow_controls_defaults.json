@@ -1,0 +1,242 @@
+{
+  "touchscreenMode": true,
+  "shooterMode": true,
+  "gestureConfig": {
+    "tapEnabled": true,
+    "tapAction": "left_click",
+    "dragEnabled": true,
+    "dragAction": "left_click_drag",
+    "holdMouseButtonWhileTouchingEnabled": false,
+    "holdMouseButtonWhileTouchingAction": "right_click",
+    "longPressEnabled": true,
+    "longPressAction": "right_click",
+    "longPressMouseBehavior": "hold",
+    "longPressDelay": 200,
+    "doubleTapEnabled": true,
+    "doubleTapAction": "key_NUM_LOCK",
+    "doubleTapDelay": 300,
+    "tripleTapEnabled": false,
+    "tripleTapAction": "show_keyboard",
+    "tripleTapDelay": 300,
+    "splitTapsByScreenHalf": true,
+    "doubleTapRightEnabled": true,
+    "doubleTapRightAction": "combo:key_SHIFT_L|key_F",
+    "tripleTapRightEnabled": true,
+    "tripleTapRightAction": "key_SPACE",
+    "twoFingerDragEnabled": true,
+    "twoFingerDragAction": "arrow_keys",
+    "pinchEnabled": true,
+    "pinchAction": "scroll_wheel",
+    "twoFingerTapEnabled": true,
+    "twoFingerTapAction": "toggle_input_controls",
+    "twoFingerDoubleTapEnabled": true,
+    "twoFingerDoubleTapAction": "show_keyboard",
+    "twoFingerDoubleTapDelay": 300,
+    "twoFingerHoldEnabled": true,
+    "twoFingerHoldAction": "key_M",
+    "twoFingerHoldMouseBehavior": "hold",
+    "twoFingerHoldDelay": 300,
+    "threeFingerTapEnabled": true,
+    "threeFingerTapAction": "key_X",
+    "threeFingerDragEnabled": false,
+    "threeFingerDragAction": "arrow_keys",
+    "threeFingerHoldEnabled": true,
+    "threeFingerHoldAction": "key_ESC",
+    "threeFingerHoldMouseBehavior": "hold",
+    "threeFingerHoldDelay": 300,
+    "showClickHighlight": false,
+    "showGestureDebugOverlay": false,
+    "showCursorInTouchscreenMode": false,
+    "gestureThreshold": 40,
+    "mouseDragMovementMode": "direct"
+  },
+  "shooterConfig": {
+    "movementType": "gamepad_left_stick",
+    "lookType": "gamepad_right_stick",
+    "lookSensitivityX": 1,
+    "lookSensitivityY": 1,
+    "invertLookY": false,
+    "lookSmoothing": 0,
+    "lookDeadzone": 0,
+    "mouseAccelerationEnabled": false,
+    "mouseAccelerationStrength": 1,
+    "mouseAccelerationMaxMultiplier": 3,
+    "win32RelativeMouseInput": false,
+    "movementJoystickSize": 1,
+    "lookJoystickSize": 1,
+    "movementJoystickDeadzone": 0.009999999776482582,
+    "lookJoystickDeadzone": 0.009999999776482582,
+    "movementStickSensitivity": 1,
+    "lookStickSensitivity": 1,
+    "movementJoystickBehavior": "anchored",
+    "lookJoystickBehavior": "anchored",
+    "joystickSize": 1,
+    "joystickBehavior": "anchored",
+    "movementZone": {
+      "left": 0,
+      "top": 0.5023825764656067,
+      "right": 0.3506692349910736,
+      "bottom": 1
+    },
+    "lookZone": {
+      "left": 0.6454732418060303,
+      "top": 0.5015486478805542,
+      "right": 1,
+      "bottom": 1
+    },
+    "showStickZoneOutline": false,
+    "buttonLookThroughEnabled": true,
+    "buttonLookThroughDragThreshold": 12,
+    "outerRingSprintEnabled": false,
+    "outerRingSprintThreshold": 0.8500000238418579,
+    "outerRingSprintPressMode": false,
+    "sprintBinding": "KEY_SHIFT_L"
+  },
+  "controlsProfile": {
+    "id": 0,
+    "name": "WoW Forever - Controls",
+    "cursorSpeed": 1,
+    "elements": [
+      {
+        "type": "STICK",
+        "shape": "CIRCLE",
+        "bindings": [
+          "GAMEPAD_LEFT_THUMB_UP",
+          "GAMEPAD_LEFT_THUMB_RIGHT",
+          "GAMEPAD_LEFT_THUMB_DOWN",
+          "GAMEPAD_LEFT_THUMB_LEFT"
+        ],
+        "scale": 1,
+        "x": 0.21568627655506134,
+        "y": 0.7321428656578064,
+        "toggleSwitch": false,
+        "text": "",
+        "iconId": 0
+      },
+      {
+        "type": "STICK",
+        "shape": "CIRCLE",
+        "bindings": [
+          "GAMEPAD_RIGHT_THUMB_UP",
+          "GAMEPAD_RIGHT_THUMB_RIGHT",
+          "GAMEPAD_RIGHT_THUMB_DOWN",
+          "GAMEPAD_RIGHT_THUMB_LEFT"
+        ],
+        "scale": 1,
+        "x": 0.7843137383460999,
+        "y": 0.7321428656578064,
+        "toggleSwitch": false,
+        "text": "",
+        "iconId": 0
+      }
+    ],
+    "controllers": [
+      {
+        "id": "*",
+        "name": "Wildcard Controller",
+        "controllerBindings": [
+          {
+            "keyCode": 96,
+            "binding": "GAMEPAD_BUTTON_A"
+          },
+          {
+            "keyCode": 97,
+            "binding": "GAMEPAD_BUTTON_B"
+          },
+          {
+            "keyCode": 99,
+            "binding": "GAMEPAD_BUTTON_X"
+          },
+          {
+            "keyCode": 100,
+            "binding": "GAMEPAD_BUTTON_Y"
+          },
+          {
+            "keyCode": 102,
+            "binding": "GAMEPAD_BUTTON_L1"
+          },
+          {
+            "keyCode": 103,
+            "binding": "GAMEPAD_BUTTON_R1"
+          },
+          {
+            "keyCode": 104,
+            "binding": "GAMEPAD_BUTTON_L2"
+          },
+          {
+            "keyCode": 105,
+            "binding": "GAMEPAD_BUTTON_R2"
+          },
+          {
+            "keyCode": 106,
+            "binding": "GAMEPAD_BUTTON_L3"
+          },
+          {
+            "keyCode": 107,
+            "binding": "GAMEPAD_BUTTON_R3"
+          },
+          {
+            "keyCode": 108,
+            "binding": "GAMEPAD_BUTTON_START"
+          },
+          {
+            "keyCode": 109,
+            "binding": "GAMEPAD_BUTTON_SELECT"
+          },
+          {
+            "keyCode": 110,
+            "binding": "OPEN_NAVIGATION_MENU"
+          },
+          {
+            "keyCode": 19,
+            "binding": "GAMEPAD_DPAD_UP"
+          },
+          {
+            "keyCode": 20,
+            "binding": "GAMEPAD_DPAD_DOWN"
+          },
+          {
+            "keyCode": 21,
+            "binding": "GAMEPAD_DPAD_LEFT"
+          },
+          {
+            "keyCode": 22,
+            "binding": "GAMEPAD_DPAD_RIGHT"
+          },
+          {
+            "keyCode": -3,
+            "binding": "GAMEPAD_LEFT_THUMB_UP"
+          },
+          {
+            "keyCode": -4,
+            "binding": "GAMEPAD_LEFT_THUMB_DOWN"
+          },
+          {
+            "keyCode": -1,
+            "binding": "GAMEPAD_LEFT_THUMB_LEFT"
+          },
+          {
+            "keyCode": -2,
+            "binding": "GAMEPAD_LEFT_THUMB_RIGHT"
+          },
+          {
+            "keyCode": -7,
+            "binding": "GAMEPAD_RIGHT_THUMB_UP"
+          },
+          {
+            "keyCode": -8,
+            "binding": "GAMEPAD_RIGHT_THUMB_DOWN"
+          },
+          {
+            "keyCode": -5,
+            "binding": "GAMEPAD_RIGHT_THUMB_LEFT"
+          },
+          {
+            "keyCode": -6,
+            "binding": "GAMEPAD_RIGHT_THUMB_RIGHT"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -70,6 +70,7 @@ import com.winlator.contents.ContentsManager
 import com.winlator.core.FileUtils
 import com.winlator.core.GPUInformation
 import com.winlator.core.TarCompressorUtils
+import com.winlator.inputcontrols.InputControlsManager
 import com.winlator.xenvironment.ImageFs
 import com.winlator.xenvironment.ImageFsInstaller
 import kotlin.math.roundToInt
@@ -1353,7 +1354,7 @@ private fun prepareLaunch(context: Context, gameRoot: File, gpu: GpuProfile, scr
     val container = containerManager.getContainerById(CONTAINER_ID)
     if (container == null) {
         onStatus("Creating prefix environment (first boot)...")
-        containerManager.createContainer(CONTAINER_ID, config)
+        containerManager.createContainer(CONTAINER_ID, withControlsDefaults(context, config))
     } else {
         container.loadData(config)
         container.saveData()
@@ -1371,6 +1372,24 @@ private fun prepareLaunch(context: Context, gameRoot: File, gpu: GpuProfile, scr
     }
     return CONTAINER_ID
 }
+
+// First-boot touch and controller setup: touchscreen gestures, shooter-mode sticks and an on-screen layout of just
+// the two sticks. Applied only when the container is created, so later changes made in-game are kept.
+private fun withControlsDefaults(context: Context, config: JSONObject): JSONObject {
+    val defaults = JSONObject(FileUtils.readString(context, CONTROLS_DEFAULTS_ASSET))
+    val manager = PluviaApp.inputControlsManager ?: InputControlsManager(context)
+    manager.getProfiles(false) // Loads the existing profiles so the imported one gets a free id.
+    val profile = manager.importProfile(defaults.getJSONObject("controlsProfile"))
+    return config.apply {
+        put("touchscreenMode", defaults.getBoolean("touchscreenMode"))
+        put("shooterMode", defaults.getBoolean("shooterMode"))
+        put("gestureConfig", defaults.getJSONObject("gestureConfig").toString())
+        put("shooterConfig", defaults.getJSONObject("shooterConfig").toString())
+        if (profile != null) put("extraData", JSONObject().put("profileId", profile.id.toString()))
+    }
+}
+
+private const val CONTROLS_DEFAULTS_ASSET = "wow_controls_defaults.json"
 
 private fun containerConfig(gameRoot: File, gpu: GpuProfile, screenSize: String, identity: WowMachineIdentity): JSONObject {
     val samsungEnv = if (Build.MANUFACTURER.equals("samsung", ignoreCase = true)) " FD_DEV_FEATURES=enable_tp_ubwc_flag_hint=1" else ""
@@ -1427,7 +1446,7 @@ private val CONFIG_DEFAULTS = linkedMapOf(
     "entityShadowFadeScale" to "\"0\"",
     "refraction" to "\"0\"",
     "groundEffectDensity" to "\"16\"",
-    "GamePadEnable" to "\"1\"",
+    "GamePadEnable" to "\"0\"",
     "InputDeviceInterfaceStyle" to "\"1\"",
     // Answers the first-run Screen Narrator prompt, which otherwise blocks login.txt auto-login.
     "showScreenNarrationDialog" to "\"0\"",
