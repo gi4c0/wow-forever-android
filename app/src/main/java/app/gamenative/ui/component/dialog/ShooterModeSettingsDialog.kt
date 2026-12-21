@@ -343,6 +343,23 @@ fun ShooterModeSettingsDialog(
                         SettingsDialogSectionHeader(stringResource(R.string.shooter_section_movement))
 
                         GestureRow(
+                            title = stringResource(R.string.autorun_lock),
+                            subtitle = stringResource(R.string.autorun_lock_subtitle),
+                            enabled = config.autorunLockEnabled,
+                            onEnabledChange = { config = config.copy(autorunLockEnabled = it) },
+                        ) {
+                            SliderSettingBlock(
+                                title = stringResource(R.string.autorun_lock_distance),
+                                subtitle = stringResource(R.string.autorun_lock_distance_subtitle),
+                                value = config.autorunLockDistance,
+                                valueRange = ShooterModeConfig.MIN_AUTORUN_LOCK_DISTANCE..ShooterModeConfig.MAX_AUTORUN_LOCK_DISTANCE,
+                                valueText = multiplierText(config.autorunLockDistance, locale),
+                                onValueChange = { config = config.copy(autorunLockDistance = it) },
+                                compact = true,
+                            )
+                        }
+
+                        GestureRow(
                             title = stringResource(R.string.outer_ring_sprint),
                             subtitle = stringResource(R.string.outer_ring_sprint_subtitle),
                             enabled = config.outerRingSprintEnabled,

@@ -39,7 +39,18 @@ data class ShooterModeConfig(
     val outerRingSprintThreshold: Float = 0.85f,
     val outerRingSprintPressMode: Boolean = false,
     val sprintBinding: String = SPRINT_BINDING_SHIFT,
+    // Swiping the movement stick far forward and lifting keeps it forward (autorun) until a new stick starts.
+    val autorunLockEnabled: Boolean = false,
+    // How far forward the finger must travel from where the stroke started, in stick radii.
+    val autorunLockDistance: Float = DEFAULT_AUTORUN_LOCK_DISTANCE,
 ) {
+    /**
+     * Whether lifting the movement stick after the finger travelled ([dx], [dy]) stick radii from where the stroke
+     * started (up negative) locks it into autorun.
+     */
+    fun locksAutorun(dx: Float, dy: Float): Boolean =
+        autorunLockEnabled && -dy >= autorunLockDistance && Math.abs(dx) <= -dy * AUTORUN_LOCK_MAX_SLOPE
+
     fun toJson(): String {
         return JSONObject().apply {
             put(KEY_MOVEMENT_TYPE, movementType)
@@ -72,6 +83,8 @@ data class ShooterModeConfig(
             put(KEY_BUTTON_LOOK_THROUGH_ENABLED, buttonLookThroughEnabled)
             put(KEY_BUTTON_LOOK_THROUGH_DRAG_THRESHOLD, buttonLookThroughDragThreshold)
             put(KEY_OUTER_RING_SPRINT_ENABLED, outerRingSprintEnabled)
+            put(KEY_AUTORUN_LOCK_ENABLED, autorunLockEnabled)
+            put(KEY_AUTORUN_LOCK_DISTANCE, autorunLockDistance.toDouble())
             put(KEY_OUTER_RING_SPRINT_THRESHOLD, outerRingSprintThreshold.toDouble())
             put(KEY_OUTER_RING_SPRINT_PRESS_MODE, outerRingSprintPressMode)
             put(KEY_SPRINT_BINDING, sprintBinding)
@@ -156,6 +169,15 @@ data class ShooterModeConfig(
         private const val KEY_BUTTON_LOOK_THROUGH_DRAG_THRESHOLD = "buttonLookThroughDragThreshold"
         private const val KEY_JOYSTICK_BEHAVIOR = "joystickBehavior"
         private const val KEY_OUTER_RING_SPRINT_ENABLED = "outerRingSprintEnabled"
+        private const val KEY_AUTORUN_LOCK_ENABLED = "autorunLockEnabled"
+
+        private const val KEY_AUTORUN_LOCK_DISTANCE = "autorunLockDistance"
+
+        // Autorun lock: the finger must travel within 30 degrees of straight ahead.
+        const val AUTORUN_LOCK_MAX_SLOPE = 0.577f
+        const val DEFAULT_AUTORUN_LOCK_DISTANCE = 2.0f
+        const val MIN_AUTORUN_LOCK_DISTANCE = 1.0f
+        const val MAX_AUTORUN_LOCK_DISTANCE = 5.0f
         private const val KEY_OUTER_RING_SPRINT_THRESHOLD = "outerRingSprintThreshold"
         private const val KEY_OUTER_RING_SPRINT_PRESS_MODE = "outerRingSprintPressMode"
         private const val KEY_SPRINT_BINDING = "sprintBinding"
@@ -268,6 +290,12 @@ data class ShooterModeConfig(
                         DEFAULT_BUTTON_DRAG_THRESHOLD,
                     ).coerceIn(0, 64),
                     outerRingSprintEnabled = obj.optBoolean(KEY_OUTER_RING_SPRINT_ENABLED, false),
+                    autorunLockEnabled = obj.optBoolean(KEY_AUTORUN_LOCK_ENABLED, false),
+                    autorunLockDistance = clampFloat(
+                        obj.optDouble(KEY_AUTORUN_LOCK_DISTANCE, DEFAULT_AUTORUN_LOCK_DISTANCE.toDouble()).toFloat(),
+                        MIN_AUTORUN_LOCK_DISTANCE,
+                        MAX_AUTORUN_LOCK_DISTANCE,
+                    ),
                     outerRingSprintThreshold = clampFloat(
                         obj.optDouble(KEY_OUTER_RING_SPRINT_THRESHOLD, 0.85).toFloat(),
                         0.5f,

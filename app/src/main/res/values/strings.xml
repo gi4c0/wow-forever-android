@@ -320,6 +320,10 @@
     <string name="joystick_behavior">Joystick Behavior</string>
     <string name="joystick_behavior_anchored">Anchored</string>
     <string name="joystick_behavior_floating">Floating</string>
+    <string name="autorun_lock">Autorun Lock</string>
+    <string name="autorun_lock_subtitle">Swipe the movement stick far forward and lift your finger to keep running. Drag the movement stick again to stop.</string>
+    <string name="autorun_lock_distance">Autorun Swipe Distance</string>
+    <string name="autorun_lock_distance_subtitle">How far forward the finger must travel, in stick radii</string>
     <string name="outer_ring_sprint">Outer Ring Sprint</string>
     <string name="outer_ring_sprint_subtitle">Use a sprint input while the movement joystick is near its edge</string>
     <string name="outer_ring_sprint_threshold">Sprint Threshold</string>

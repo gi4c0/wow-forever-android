@@ -91,6 +91,10 @@ public class InputControlsView extends View {
     private boolean shooterModeActive = false;
     // Dynamic joystick (left side in shooter mode)
     private int joystickPointerId = -1;
+    // Autorun lock: the movement stick stays pushed forward after the finger lifts, until a new stick starts.
+    private boolean movementAutorunLocked;
+    // Where the movement stroke started and where the finger is now, to measure how far it travelled.
+    private float joystickStartX, joystickStartY, joystickFingerX, joystickFingerY;
     private float joystickCenterX, joystickCenterY;
     private float joystickCurrentX, joystickCurrentY;
     private final boolean[] joystickStates = new boolean[4];
@@ -293,7 +297,7 @@ public class InputControlsView extends View {
         if (anyShooterActive && !editMode) {
             drawStickZoneOutline(canvas);
         }
-        if (anyShooterActive && joystickPointerId != -1) {
+        if (anyShooterActive && (joystickPointerId != -1 || movementAutorunLocked)) {
             drawShooterJoystick(canvas);
         }
         if (anyShooterActive && rightJoystickPointerId != -1) {
@@ -882,6 +886,7 @@ public class InputControlsView extends View {
 
     private void releaseAllShooterInputs() {
         releaseShooterJoystick();
+        releaseAutorunLock();
         releaseShooterLook();
         releaseRightJoystick();
         releasePendingButtonLook();
@@ -1088,7 +1093,6 @@ public class InputControlsView extends View {
 
     private void handleShooterJoystickMove(float x, float y) {
         float joystickSizeMultiplier = getResolvedMovementJoystickSize();
-        String movementType = getResolvedShooterMovementType();
         float radius = snappingSize * 6 * joystickSizeMultiplier;
         if (radius <= 0) return;
 
@@ -1111,8 +1115,17 @@ public class InputControlsView extends View {
 
         float deltaX = Mathf.clamp(localX / radius, -1, 1);
         float deltaY = Mathf.clamp(localY / radius, -1, 1);
+        joystickFingerX = x;
+        joystickFingerY = y;
 
-        Binding[] bindings = getJoystickBindings(movementType);
+        applyMovementStick(deltaX, deltaY);
+        updateShooterSprint(deltaX, deltaY);
+        invalidate();
+    }
+
+    /** Sends a movement stick position (each axis -1..1, up is negative) as the configured movement bindings. */
+    private void applyMovementStick(float deltaX, float deltaY) {
+        Binding[] bindings = getJoystickBindings(getResolvedShooterMovementType());
 
         float analogDeadzone = getMovementJoystickDeadzone();
         float digitalDeadzone = ControlElement.STICK_DEAD_ZONE;
@@ -1137,8 +1150,37 @@ public class InputControlsView extends View {
                 }
             }
         }
+    }
 
-        updateShooterSprint(deltaX, deltaY);
+    /**
+     * The movement stick lifts: it locks into autorun when the option is on and the finger travelled far enough
+     * forward from where the stroke started, measured in stick radii so it works past the stick's ring.
+     */
+    private void finishShooterJoystick() {
+        float radius = snappingSize * 6 * getResolvedMovementJoystickSize();
+        if (shooterModeConfig == null || radius <= 0 || !shooterModeConfig.locksAutorun(
+                (joystickFingerX - joystickStartX) / radius, (joystickFingerY - joystickStartY) / radius)) {
+            releaseShooterJoystick();
+            return;
+        }
+        releaseShooterSprint();
+        applyMovementStick(0, -1);
+        joystickPointerId = -1;
+        movementAutorunLocked = true;
+        joystickCurrentX = joystickCenterX;
+        joystickCurrentY = joystickCenterY - radius;
+        performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+        invalidate();
+    }
+
+    private void releaseAutorunLock() {
+        if (!movementAutorunLocked) return;
+        Binding[] bindings = getJoystickBindings(getResolvedShooterMovementType());
+        for (int i = 0; i < 4; i++) {
+            if (joystickStates[i]) handleInputEvent(bindings[i], false);
+        }
+        Arrays.fill(joystickStates, false);
+        movementAutorunLocked = false;
         invalidate();
     }
 
@@ -1177,6 +1219,9 @@ public class InputControlsView extends View {
     private boolean startShooterJoystickPointer(int pointerId, float x, float y) {
         if (joystickPointerId != -1) return false;
 
+        releaseAutorunLock();
+        joystickStartX = joystickFingerX = x;
+        joystickStartY = joystickFingerY = y;
         joystickPointerId = pointerId;
         joystickCenterX = x;
         joystickCenterY = y;
@@ -1596,7 +1641,7 @@ public class InputControlsView extends View {
                             handled = true;
                         }
                         if (pointerId == joystickPointerId) {
-                            releaseShooterJoystick();
+                            finishShooterJoystick();
                             handled = true;
                         }
                         if (pointerId == rightJoystickPointerId) {

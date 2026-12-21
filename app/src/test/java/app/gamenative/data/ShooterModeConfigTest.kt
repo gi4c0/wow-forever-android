@@ -114,4 +114,29 @@ class ShooterModeConfigTest {
 
         assertEquals(ShooterModeConfig.SPRINT_BINDING_SHIFT, config.sprintBinding)
     }
+
+    @Test
+    fun `autorun lock is opt in and survives serialization`() {
+        assertFalse(ShooterModeConfig.fromJson("{}").autorunLockEnabled)
+        assertTrue(ShooterModeConfig.fromJson(ShooterModeConfig(autorunLockEnabled = true).toJson()).autorunLockEnabled)
+    }
+
+    @Test
+    fun `autorun locks only after a long swipe nearly straight forward`() {
+        val config = ShooterModeConfig(autorunLockEnabled = true, autorunLockDistance = 2f)
+
+        assertTrue(config.locksAutorun(0f, -2f))
+        assertTrue(config.locksAutorun(0.8f, -2.2f))
+        // A full push of the stick alone is not enough.
+        assertFalse(config.locksAutorun(0f, -1f))
+        // Too far to the side.
+        assertFalse(config.locksAutorun(2f, -2f))
+        // Backwards.
+        assertFalse(config.locksAutorun(0f, 3f))
+        // Option off.
+        assertFalse(ShooterModeConfig(autorunLockDistance = 2f).locksAutorun(0f, -3f))
+        // Saved distance survives and is clamped.
+        assertEquals(3f, ShooterModeConfig.fromJson(config.copy(autorunLockDistance = 3f).toJson()).autorunLockDistance)
+        assertEquals(ShooterModeConfig.MAX_AUTORUN_LOCK_DISTANCE, ShooterModeConfig.fromJson("{\"autorunLockDistance\":99}").autorunLockDistance)
+    }
 }
