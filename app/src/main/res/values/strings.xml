@@ -423,6 +423,14 @@
     <string name="gesture_section_single_finger">Single Finger</string>
     <string name="gesture_section_two_finger">Two Finger</string>
     <string name="gesture_section_three_finger">Three Finger</string>
+    <string name="gesture_section_camera_flick">Camera Flick</string>
+    <string name="gesture_section_camera_flick_subtitle">A quick swipe on the camera stick: it must lift within the time window after moving at least the distance below</string>
+    <string name="gesture_flick_max_duration">Flick Time Window (ms)</string>
+    <string name="gesture_flick_min_distance">Flick Minimum Distance (dp)</string>
+    <string name="gesture_flick_up">Flick Up</string>
+    <string name="gesture_flick_down">Flick Down</string>
+    <string name="gesture_flick_left">Flick Left</string>
+    <string name="gesture_flick_right">Flick Right</string>
     <string name="gesture_section_other">Other</string>
     <string name="gesture_tap">Tap</string>
     <string name="gesture_drag">Drag Finger</string>

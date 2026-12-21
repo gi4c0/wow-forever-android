@@ -23,6 +23,7 @@ import android.view.ViewConfiguration;
 import android.widget.FrameLayout;
 import android.util.SparseArray;
 import android.util.SparseBooleanArray;
+import android.util.SparseLongArray;
 
 import androidx.compose.ui.input.pointer.PointerIcon;
 import androidx.core.graphics.ColorUtils;
@@ -106,6 +107,11 @@ public class InputControlsView extends View {
     private final LookThroughPointerState lookThroughPointerState = new LookThroughPointerState();
     // Pointers whose DOWN event was delivered to TouchpadView's normal gesture system.
     private final SparseBooleanArray touchpadPointers = new SparseBooleanArray();
+    // Touch-down time of each pointer, so a camera stroke can be timed as a flick.
+    private final SparseLongArray pointerDownTimes = new SparseLongArray();
+    // Where and when the current camera stroke started (right joystick or mouse look).
+    private float cameraStrokeStartX, cameraStrokeStartY;
+    private long cameraStrokeDownTime;
     private final int lookThroughTouchSlop;
     // Right dynamic joystick (for gamepad_right_stick look type)
     private int rightJoystickPointerId = -1;
@@ -219,6 +225,8 @@ public class InputControlsView extends View {
 
     private void cancelTouchRouting() {
         cancelBindingSequences();
+        pointerDownTimes.clear();
+        cameraStrokeDownTime = 0;
         if (radialMenuTouchActive) handleRadialMenuTouchUp(radialMenuTouchPointerId, false);
         if (profile != null) {
             for (ControlElement element : profile.getElements()) element.cancelTouch();
@@ -974,6 +982,16 @@ public class InputControlsView extends View {
         }
     }
 
+    /** A camera stroke that just lifted: the touchpad fires its flick action if it was quick and long enough. */
+    private void fireCameraFlick(MotionEvent event, int actionIndex) {
+        if (cameraStrokeDownTime == 0) return;
+        touchpadView.fireCameraFlick(
+                event.getX(actionIndex) - cameraStrokeStartX,
+                event.getY(actionIndex) - cameraStrokeStartY,
+                event.getEventTime() - cameraStrokeDownTime);
+        cameraStrokeDownTime = 0;
+    }
+
     private Binding[] getRightJoystickBindings() {
         return new Binding[]{
             Binding.GAMEPAD_RIGHT_THUMB_UP, Binding.GAMEPAD_RIGHT_THUMB_RIGHT,
@@ -1197,6 +1215,9 @@ public class InputControlsView extends View {
     }
 
     private boolean startRightSideShooterPointer(int pointerId, float x, float y, ControlElement fireElement) {
+        cameraStrokeStartX = x;
+        cameraStrokeStartY = y;
+        cameraStrokeDownTime = pointerDownTimes.get(pointerId, 0);
         if (shouldUseRightJoystickLook()) {
             return startRightJoystickPointer(pointerId, x, y);
         }
@@ -1479,6 +1500,7 @@ public class InputControlsView extends View {
                 case MotionEvent.ACTION_POINTER_DOWN: {
                     float x = event.getX(actionIndex);
                     float y = event.getY(actionIndex);
+                    pointerDownTimes.put(pointerId, event.getEventTime());
 
                     // Shooter mode intercept
                     if ((shooterModeActive || containerShooterMode)
@@ -1579,13 +1601,16 @@ public class InputControlsView extends View {
                         }
                         if (pointerId == rightJoystickPointerId) {
                             releaseRightJoystick();
+                            fireCameraFlick(event, actionIndex);
                             handled = true;
                         }
                         if (pointerId == lookPointerId) {
                             releaseShooterLook();
+                            fireCameraFlick(event, actionIndex);
                             handled = true;
                         }
                     }
+                    pointerDownTimes.delete(pointerId);
                     for (ControlElement element : profile.getElements()) if (element.handleTouchUp(pointerId)) handled = true;
                     if (touchpadPointers.get(pointerId)) touchpadView.onTouchEvent(event);
                     lookThroughPointerState.release(pointerId);

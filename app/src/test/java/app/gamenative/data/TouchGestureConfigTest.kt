@@ -4,6 +4,7 @@ import app.gamenative.data.TouchGestureConfig.Companion.ACTION_RIGHT_CLICK
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -142,5 +143,43 @@ class TouchGestureConfigTest {
         )
 
         assertTrue(TouchGestureConfig.containsMouseButtonAction(combo))
+    }
+
+    @Test
+    fun `camera flicks default off and survive serialization`() {
+        val old = TouchGestureConfig.fromJson("{}")
+        assertFalse(old.flickUpEnabled || old.flickDownEnabled || old.flickLeftEnabled || old.flickRightEnabled)
+        assertEquals(TouchGestureConfig.ACTION_KEY_SPACE, old.flickUpAction)
+
+        val config = TouchGestureConfig(flickLeftEnabled = true, flickLeftAction = ACTION_RIGHT_CLICK)
+        val actual = TouchGestureConfig.fromJson(config.toJson())
+
+        assertTrue(actual.flickLeftEnabled)
+        assertEquals(TouchGestureConfig.DEFAULT_FLICK_MAX_DURATION_MS, actual.flickMaxDurationMs)
+        assertEquals(80, TouchGestureConfig.fromJson(config.copy(flickMaxDurationMs = 80).toJson()).flickMaxDurationMs)
+        assertEquals(ACTION_RIGHT_CLICK, actual.flickLeftAction)
+        assertFalse(actual.flickRightEnabled)
+    }
+
+    @Test
+    fun `camera flick picks the longer axis and needs speed and distance`() {
+        val config = TouchGestureConfig(
+            flickUpEnabled = true,
+            flickDownEnabled = true,
+            flickLeftEnabled = true,
+            flickRightEnabled = false,
+        )
+
+        assertEquals(config.flickUpAction, config.flickActionFor(10f, -100f, 120, 50f))
+        assertEquals(config.flickDownAction, config.flickActionFor(-30f, 80f, 120, 50f))
+        assertEquals(config.flickLeftAction, config.flickActionFor(-100f, 40f, 120, 50f))
+        // Right is off.
+        assertNull(config.flickActionFor(100f, 0f, 120, 50f))
+        // Too slow: a camera drag.
+        assertNull(config.flickActionFor(0f, -100f, config.flickMaxDurationMs + 1L, 50f))
+        // A shorter window from the settings.
+        assertNull(config.copy(flickMaxDurationMs = 100).flickActionFor(0f, -100f, 120, 50f))
+        // Too short.
+        assertNull(config.flickActionFor(0f, -40f, 120, 50f))
     }
 }

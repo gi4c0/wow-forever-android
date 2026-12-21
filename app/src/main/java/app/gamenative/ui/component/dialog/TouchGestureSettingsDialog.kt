@@ -438,6 +438,83 @@ fun TouchGestureSettingsDialog(
                 }
 
                 // ═══════════════════════════════════════════════════════════
+                // ── Camera Flick ───────────────────────────────────────────
+                // ═══════════════════════════════════════════════════════════
+                Text(
+                    text = stringResource(R.string.gesture_section_camera_flick),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 14.dp, top = 10.dp, bottom = 2.dp),
+                )
+                Text(
+                    text = stringResource(R.string.gesture_section_camera_flick_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 2.dp),
+                )
+                DelayTextField(
+                    label = stringResource(R.string.gesture_flick_max_duration),
+                    value = config.flickMaxDurationMs,
+                    valueRange = 30..1000,
+                    onValueChange = { config = config.copy(flickMaxDurationMs = it) },
+                )
+                DelayTextField(
+                    label = stringResource(R.string.gesture_flick_min_distance),
+                    value = config.flickMinDistanceDp,
+                    valueRange = 5..300,
+                    onValueChange = { config = config.copy(flickMinDistanceDp = it) },
+                )
+
+                GestureRow(
+                    title = stringResource(R.string.gesture_flick_up),
+                    subtitle = tapHoldActionLabel(config.flickUpAction),
+                    enabled = config.flickUpEnabled,
+                    onEnabledChange = { config = config.copy(flickUpEnabled = it) },
+                ) {
+                    TapHoldActionPicker(
+                        currentAction = config.flickUpAction,
+                        onActionSelected = { config = config.copy(flickUpAction = it) },
+                    )
+                }
+
+                GestureRow(
+                    title = stringResource(R.string.gesture_flick_down),
+                    subtitle = tapHoldActionLabel(config.flickDownAction),
+                    enabled = config.flickDownEnabled,
+                    onEnabledChange = { config = config.copy(flickDownEnabled = it) },
+                ) {
+                    TapHoldActionPicker(
+                        currentAction = config.flickDownAction,
+                        onActionSelected = { config = config.copy(flickDownAction = it) },
+                    )
+                }
+
+                GestureRow(
+                    title = stringResource(R.string.gesture_flick_left),
+                    subtitle = tapHoldActionLabel(config.flickLeftAction),
+                    enabled = config.flickLeftEnabled,
+                    onEnabledChange = { config = config.copy(flickLeftEnabled = it) },
+                ) {
+                    TapHoldActionPicker(
+                        currentAction = config.flickLeftAction,
+                        onActionSelected = { config = config.copy(flickLeftAction = it) },
+                    )
+                }
+
+                GestureRow(
+                    title = stringResource(R.string.gesture_flick_right),
+                    subtitle = tapHoldActionLabel(config.flickRightAction),
+                    enabled = config.flickRightEnabled,
+                    onEnabledChange = { config = config.copy(flickRightEnabled = it) },
+                ) {
+                    TapHoldActionPicker(
+                        currentAction = config.flickRightAction,
+                        onActionSelected = { config = config.copy(flickRightAction = it) },
+                    )
+                }
+
+                // ═══════════════════════════════════════════════════════════
                 // ── Other ──────────────────────────────────────────────────
                 // ═══════════════════════════════════════════════════════════
                 Text(

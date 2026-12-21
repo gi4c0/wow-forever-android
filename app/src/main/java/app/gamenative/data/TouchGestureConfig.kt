@@ -80,6 +80,19 @@ data class TouchGestureConfig(
     val threeFingerHoldMouseBehavior: String = MOUSE_BEHAVIOR_HOLD,
     val threeFingerHoldDelay: Int = DEFAULT_DELAY_MS,
 
+    // 11b. Camera flick: a swipe on the camera stick of at least flickMinDistanceDp that lifts within
+    // flickMaxDurationMs. Each direction has its own toggle and action; all off by default.
+    val flickMaxDurationMs: Int = DEFAULT_FLICK_MAX_DURATION_MS,
+    val flickMinDistanceDp: Int = DEFAULT_FLICK_MIN_DISTANCE_DP,
+    val flickUpEnabled: Boolean = false,
+    val flickUpAction: String = ACTION_KEY_SPACE,
+    val flickDownEnabled: Boolean = false,
+    val flickDownAction: String = ACTION_KEY_F12,
+    val flickLeftEnabled: Boolean = false,
+    val flickLeftAction: String = ACTION_PREVIOUS_TARGET,
+    val flickRightEnabled: Boolean = false,
+    val flickRightAction: String = ACTION_KEY_TAB,
+
     // 12. Click highlight circle
     val showClickHighlight: Boolean = false,
 
@@ -146,6 +159,16 @@ data class TouchGestureConfig(
             put(KEY_THREE_FINGER_HOLD_ACTION, threeFingerHoldAction)
             put(KEY_THREE_FINGER_HOLD_MOUSE_BEHAVIOR, threeFingerHoldMouseBehavior)
             put(KEY_THREE_FINGER_HOLD_DELAY, threeFingerHoldDelay)
+            put(KEY_FLICK_MAX_DURATION_MS, flickMaxDurationMs)
+            put(KEY_FLICK_MIN_DISTANCE_DP, flickMinDistanceDp)
+            put(KEY_FLICK_UP_ENABLED, flickUpEnabled)
+            put(KEY_FLICK_UP_ACTION, flickUpAction)
+            put(KEY_FLICK_DOWN_ENABLED, flickDownEnabled)
+            put(KEY_FLICK_DOWN_ACTION, flickDownAction)
+            put(KEY_FLICK_LEFT_ENABLED, flickLeftEnabled)
+            put(KEY_FLICK_LEFT_ACTION, flickLeftAction)
+            put(KEY_FLICK_RIGHT_ENABLED, flickRightEnabled)
+            put(KEY_FLICK_RIGHT_ACTION, flickRightAction)
             put(KEY_SHOW_CLICK_HIGHLIGHT, showClickHighlight)
             put(KEY_SHOW_GESTURE_DEBUG_OVERLAY, showGestureDebugOverlay)
             put(KEY_SHOW_CURSOR_IN_TOUCHSCREEN_MODE, showCursorInTouchscreenMode)
@@ -169,7 +192,24 @@ data class TouchGestureConfig(
     fun tripleTapActionFor(rightHalf: Boolean): String =
         if (splitTapsByScreenHalf && rightHalf) tripleTapRightAction else tripleTapAction
 
+    /**
+     * The action for a camera-stick stroke that moved ([dx], [dy]) px in [durationMs], or null when the stroke is
+     * not a flick (too slow or too short) or its direction is turned off. The longer axis picks the direction.
+     */
+    fun flickActionFor(dx: Float, dy: Float, durationMs: Long, minDistancePx: Float): String? {
+        if (durationMs > flickMaxDurationMs || Math.hypot(dx.toDouble(), dy.toDouble()) < minDistancePx) return null
+        return if (Math.abs(dx) > Math.abs(dy)) {
+            if (dx > 0) flickRightAction.takeIf { flickRightEnabled } else flickLeftAction.takeIf { flickLeftEnabled }
+        } else {
+            if (dy > 0) flickDownAction.takeIf { flickDownEnabled } else flickUpAction.takeIf { flickUpEnabled }
+        }
+    }
+
     companion object {
+        // ── Flick limits: lift within this time, after moving at least this far ──
+        const val DEFAULT_FLICK_MAX_DURATION_MS = 150
+        const val DEFAULT_FLICK_MIN_DISTANCE_DP = 40
+
         // ── Delay constants ──────────────────────────────────────────────
         const val DEFAULT_DELAY_MS = 300
         const val DEFAULT_GESTURE_THRESHOLD = 40
@@ -192,6 +232,10 @@ data class TouchGestureConfig(
         const val ACTION_TOGGLE_INPUT_CONTROLS = "toggle_input_controls"
         const val ACTION_KEY_ESC = "key_ESC"
         const val ACTION_KEY_TILDE = "key_TILDE"
+        const val ACTION_KEY_SPACE = "key_SPACE"
+        const val ACTION_KEY_F12 = "key_F12"
+        const val ACTION_KEY_TAB = "key_TAB"
+        const val ACTION_PREVIOUS_TARGET = "combo:key_SHIFT_L|key_TAB"
         const val ACTION_COMBO_PREFIX = "combo:"
         const val ACTION_SEQUENCE_PREFIX = "seq:"
         const val ACTION_COMBO_SEPARATOR = "|"
@@ -260,6 +304,16 @@ data class TouchGestureConfig(
         private const val KEY_THREE_FINGER_HOLD_ACTION = "threeFingerHoldAction"
         private const val KEY_THREE_FINGER_HOLD_MOUSE_BEHAVIOR = "threeFingerHoldMouseBehavior"
         private const val KEY_THREE_FINGER_HOLD_DELAY = "threeFingerHoldDelay"
+        private const val KEY_FLICK_MAX_DURATION_MS = "flickMaxDurationMs"
+        private const val KEY_FLICK_MIN_DISTANCE_DP = "flickMinDistanceDp"
+        private const val KEY_FLICK_UP_ENABLED = "flickUpEnabled"
+        private const val KEY_FLICK_UP_ACTION = "flickUpAction"
+        private const val KEY_FLICK_DOWN_ENABLED = "flickDownEnabled"
+        private const val KEY_FLICK_DOWN_ACTION = "flickDownAction"
+        private const val KEY_FLICK_LEFT_ENABLED = "flickLeftEnabled"
+        private const val KEY_FLICK_LEFT_ACTION = "flickLeftAction"
+        private const val KEY_FLICK_RIGHT_ENABLED = "flickRightEnabled"
+        private const val KEY_FLICK_RIGHT_ACTION = "flickRightAction"
         private const val KEY_SHOW_CLICK_HIGHLIGHT = "showClickHighlight"
         private const val KEY_SHOW_GESTURE_DEBUG_OVERLAY = "showGestureDebugOverlay"
         private const val KEY_SHOW_CURSOR_IN_TOUCHSCREEN_MODE = "showCursorInTouchscreenMode"
@@ -343,6 +397,16 @@ data class TouchGestureConfig(
                         obj.optString(KEY_THREE_FINGER_HOLD_MOUSE_BEHAVIOR, MOUSE_BEHAVIOR_HOLD)
                     ),
                     threeFingerHoldDelay = obj.optInt(KEY_THREE_FINGER_HOLD_DELAY, DEFAULT_DELAY_MS),
+                    flickMaxDurationMs = obj.optInt(KEY_FLICK_MAX_DURATION_MS, DEFAULT_FLICK_MAX_DURATION_MS),
+                    flickMinDistanceDp = obj.optInt(KEY_FLICK_MIN_DISTANCE_DP, DEFAULT_FLICK_MIN_DISTANCE_DP),
+                    flickUpEnabled = obj.optBoolean(KEY_FLICK_UP_ENABLED, false),
+                    flickUpAction = obj.optString(KEY_FLICK_UP_ACTION, ACTION_KEY_SPACE),
+                    flickDownEnabled = obj.optBoolean(KEY_FLICK_DOWN_ENABLED, false),
+                    flickDownAction = obj.optString(KEY_FLICK_DOWN_ACTION, ACTION_KEY_F12),
+                    flickLeftEnabled = obj.optBoolean(KEY_FLICK_LEFT_ENABLED, false),
+                    flickLeftAction = obj.optString(KEY_FLICK_LEFT_ACTION, ACTION_PREVIOUS_TARGET),
+                    flickRightEnabled = obj.optBoolean(KEY_FLICK_RIGHT_ENABLED, false),
+                    flickRightAction = obj.optString(KEY_FLICK_RIGHT_ACTION, ACTION_KEY_TAB),
                     showClickHighlight = obj.optBoolean(KEY_SHOW_CLICK_HIGHLIGHT, false),
                     showGestureDebugOverlay = obj.optBoolean(KEY_SHOW_GESTURE_DEBUG_OVERLAY, false),
                     showCursorInTouchscreenMode = obj.optBoolean(KEY_SHOW_CURSOR_IN_TOUCHSCREEN_MODE, false),

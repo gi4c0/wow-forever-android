@@ -2353,6 +2353,19 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
         this.pointerButtonRightEnabled = pointerButtonRightEnabled;
     }
 
+    /**
+     * Fires the camera flick action for a camera-stick stroke that moved ({@code dx}, {@code dy}) px in
+     * {@code durationMs}. Does nothing when the stroke was too slow or too short, or its direction is off.
+     */
+    public void fireCameraFlick(float dx, float dy, long durationMs) {
+        float minDistance = gestureConfig.getFlickMinDistanceDp() * getResources().getDisplayMetrics().density;
+        String action = gestureConfig.flickActionFor(dx, dy, durationMs, minDistance);
+        if (action == null) return;
+        injectClick(action);
+        injectRelease(action);
+        notifyGesture("Flick");
+    }
+
     public void setFourFingersTapCallback(Runnable fourFingersTapCallback) {
         this.fourFingersTapCallback = fourFingersTapCallback;
     }
