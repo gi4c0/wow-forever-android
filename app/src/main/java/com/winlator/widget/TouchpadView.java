@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.util.Log;
+import android.view.HapticFeedbackConstants;
 import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.View;
@@ -220,6 +221,11 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
             };
             postDelayed(gestureRefreshRunnable, GESTURE_REFRESH_MS);
         }
+    }
+
+    /** A short vibration when a gesture other than a plain tap or drag is recognised; holds get a stronger one. */
+    private void tickHaptic(boolean hold) {
+        performHapticFeedback(hold ? HapticFeedbackConstants.LONG_PRESS : HapticFeedbackConstants.VIRTUAL_KEY);
     }
 
     private static final long GESTURE_REFRESH_MS = 800;
@@ -903,6 +909,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
                         gestureConfig.getLongPressMouseBehavior());
                 notifyHighlight(touchDownRawX, touchDownRawY);
                 notifyGesture("Long Press", true);
+                tickHaptic(true);
             };
             postDelayed(longPressRunnable, gestureConfig.getLongPressDelay());
         }
@@ -988,6 +995,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
             injectClick(tripleTapAction);
             injectRelease(tripleTapAction);
             notifyGesture("Triple-Tap");
+            tickHaptic(false);
         } else {
             String doubleTapAction = gestureConfig.doubleTapActionFor(tapOnRightHalf);
             injectClick(doubleTapAction);
@@ -999,6 +1007,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
                 injectRelease(doubleTapAction);
             }
             notifyGesture("Double-Tap");
+            tickHaptic(false);
         }
         notifyHighlight(viewX, viewY);
     }
@@ -1018,6 +1027,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
         injectRelease(action);
         notifyHighlight(midX, midY);
         notifyGesture(gestureName);
+        tickHaptic(false);
     }
 
     // ── Second+ finger down ──────────────────────────────────────────
@@ -1078,6 +1088,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
                             gestureConfig.getTwoFingerHoldMouseBehavior());
                     notifyHighlight((twoFingerLastX0 + twoFingerLastX1) / 2f, (twoFingerLastY0 + twoFingerLastY1) / 2f);
                     notifyGesture("2F Hold", true);
+                    tickHaptic(true);
                 };
                 postDelayed(twoFingerHoldRunnable, gestureConfig.getTwoFingerHoldDelay());
             }
@@ -1537,6 +1548,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
                         gestureConfig.getThreeFingerHoldMouseBehavior());
                 notifyHighlight(threeFingerLastMidX, threeFingerLastMidY);
                 notifyGesture("3F Hold", true);
+                tickHaptic(true);
             };
             postDelayed(threeFingerHoldRunnable, gestureConfig.getThreeFingerHoldDelay());
         }
@@ -1624,6 +1636,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
             injectRelease(gestureConfig.getThreeFingerTapAction());
             notifyHighlight(threeFingerLastMidX, threeFingerLastMidY);
             notifyGesture("3F Tap");
+            tickHaptic(false);
             threeFingerTapFired = true;
         }
 
@@ -2364,6 +2377,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
         injectClick(action);
         injectRelease(action);
         notifyGesture("Flick");
+        tickHaptic(false);
     }
 
     public void setFourFingersTapCallback(Runnable fourFingersTapCallback) {
