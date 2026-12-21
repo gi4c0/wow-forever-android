@@ -1446,7 +1446,7 @@ private val CONFIG_DEFAULTS = linkedMapOf(
     "entityShadowFadeScale" to "\"0\"",
     "refraction" to "\"0\"",
     "groundEffectDensity" to "\"16\"",
-    "GamePadEnable" to "\"0\"",
+    "GamePadEnable" to "\"1\"",
     "InputDeviceInterfaceStyle" to "\"1\"",
     // Answers the first-run Screen Narrator prompt, which otherwise blocks login.txt auto-login.
     "showScreenNarrationDialog" to "\"0\"",
