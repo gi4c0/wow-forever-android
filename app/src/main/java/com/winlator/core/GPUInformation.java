@@ -207,6 +207,12 @@ public abstract class GPUInformation {
         return r.contains("adreno") && r.matches(".*\\b750\\b.*");
     }
 
+    /** Snapdragon 8 Elite Gen 5's GPU, e.g. in the Galaxy Z Fold 8. */
+    public static boolean isAdreno840(Context context) {
+        String r = getRenderer(context).toLowerCase(Locale.ENGLISH);
+        return r.contains("adreno") && r.matches(".*\\b840\\b.*");
+    }
+
 
     public static boolean isAdrenoGPU(Context context) {
         return getRenderer(null, context).toLowerCase().contains("adreno");

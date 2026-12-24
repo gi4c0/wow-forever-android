@@ -1271,12 +1271,30 @@ private fun Throwable.isPermissionDenied() =
 
 private const val DEFAULT_DRIVER = "Turnip-WoW-scheduler-test"
 private const val ADRENO_8XX_DRIVER = "Turnip-V32-RP6sched"
+
+// "Gen8" in the name matters: XServerScreen adds TU_DEBUG=nolrz for such drivers, and WoW was tested with that.
+private const val ADRENO_840_DRIVER = "Turnip-Gen8-V38"
 private const val PROTON_VERSION = "proton-11.0-90624-arm64ec"
 private const val DXVK_VERSION = "2.4.1-wow-aarch64-test"
+private const val ADRENO_840_DXVK_VERSION = "2.7.1-arm64x-dm"
 
-private data class GpuProfile(val driver: String, val tuDebug: String, val screenSize: String, val label: String, val edition: String) {
+private data class GpuProfile(
+    val driver: String,
+    val tuDebug: String,
+    val screenSize: String,
+    val label: String,
+    val edition: String,
+    /** DXVK's version name and version code, as in the archive's profile.json. */
+    val dxvk: String = "$DXVK_VERSION-1",
+) {
     companion object {
         fun detect(context: Context) = when {
+            // Measured on a Galaxy Z Fold 8: about 7% less GPU work per frame than the 8xx driver with DXVK 2.4.1.
+            isAdreno840Device(context) ->
+                GpuProfile(
+                    ADRENO_840_DRIVER, "noconform,sysmem", "1280x720", "Adreno 840", "Snapdragon 8 Elite Gen 5 / Adreno 840",
+                    dxvk = "$ADRENO_840_DXVK_VERSION-0",
+                )
             isAdreno8xxDevice(context) ->
                 GpuProfile(ADRENO_8XX_DRIVER, "noconform,sysmem", "1280x720", "Adreno 8xx", "Snapdragon 8 Elite / Adreno 8xx")
             // Same driver and flags as the Adreno 740: the bundled Turnip (Mesa 26.2) knows the FD750 chip id.
@@ -1292,11 +1310,16 @@ private data class GpuProfile(val driver: String, val tuDebug: String, val scree
             return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && Build.SOC_MODEL.contains("SM8650", ignoreCase = true)
         }
 
+        private fun isAdreno840Device(context: Context): Boolean {
+            if (GPUInformation.isAdreno840(context)) return true
+            return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && Build.SOC_MODEL.contains("SM8850", ignoreCase = true)
+        }
+
         private fun isAdreno8xxDevice(context: Context): Boolean {
             if (GPUInformation.isAdreno8Elite(context)) return true
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 val soc = Build.SOC_MODEL
-                if (listOf("SM8735", "SM8750", "SM8845", "SM8850").any { soc.contains(it, ignoreCase = true) }) return true
+                if (listOf("SM8735", "SM8750", "SM8845").any { soc.contains(it, ignoreCase = true) }) return true
             }
             return Build.HARDWARE.contains("sun", ignoreCase = true)
         }
@@ -1403,8 +1426,8 @@ private fun containerConfig(gameRoot: File, gpu: GpuProfile, screenSize: String,
         put("graphicsDriverVersion", gpu.driver)
         put("graphicsDriverConfig", "version=${gpu.driver},adrenotoolsTurnip=1,resourceType=buffer,bcnEmulation=auto,quality=high")
         put("displayRenderer", "vulkan")
-        put("dxwrapper", "dxvk-$DXVK_VERSION-1")
-        put("dxwrapperConfig", "version=$DXVK_VERSION-1")
+        put("dxwrapper", "dxvk-${gpu.dxvk}")
+        put("dxwrapperConfig", "version=${gpu.dxvk}")
         put("wineVersion", "$PROTON_VERSION-1")
         put("containerVariant", "bionic")
         put("fexcoreVersion", "2609-0")
@@ -1512,6 +1535,7 @@ private fun portalOf(root: File) =
 private fun installBundledComponents(context: Context, onStatus: (String) -> Unit) {
     installDriver(context, DEFAULT_DRIVER, "turnip-wow-scheduler-test.zip", onStatus)
     installDriver(context, ADRENO_8XX_DRIVER, "turnip-V32-RP6sched.zip", onStatus)
+    installDriver(context, ADRENO_840_DRIVER, "Turnip_Gen8_V38.zip", onStatus)
 
     val protonDir = File(ImageFs.getSharedProtonDir(context), PROTON_VERSION)
     if (!File(protonDir, "profile.json").exists() || !File(protonDir, "bin/wine").exists()) {
@@ -1523,10 +1547,12 @@ private fun installBundledComponents(context: Context, onStatus: (String) -> Uni
         }
     }
 
-    val dxvkDir = File(ContentsManager.getContentTypeDir(context, ContentProfile.ContentType.CONTENT_TYPE_DXVK), DXVK_VERSION)
-    if (!File(dxvkDir, "profile.json").exists()) {
-        onStatus("Extracting DXVK ARM64...")
-        if (!extractBundledWcp(context, "dxvk-$DXVK_VERSION.wcp", dxvkDir)) Timber.e("Failed to extract DXVK")
+    for (version in listOf(DXVK_VERSION, ADRENO_840_DXVK_VERSION)) {
+        val dxvkDir = File(ContentsManager.getContentTypeDir(context, ContentProfile.ContentType.CONTENT_TYPE_DXVK), version)
+        if (!File(dxvkDir, "profile.json").exists()) {
+            onStatus("Extracting DXVK ARM64...")
+            if (!extractBundledWcp(context, "dxvk-$version.wcp", dxvkDir)) Timber.e("Failed to extract DXVK $version")
+        }
     }
 
     ImageFsInstaller.ensureBionicLib(context, ImageFs.find(context).rootDir)
