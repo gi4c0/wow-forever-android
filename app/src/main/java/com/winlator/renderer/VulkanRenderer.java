@@ -779,6 +779,7 @@ public class VulkanRenderer implements WindowManager.OnWindowModificationListene
         outputScalingMode = Math.max(SCALE_FIT, Math.min(SCALE_FILL, scalingMode));
         boolean wasRequireCompositor = effectsRequireCompositor;
         effectsRequireCompositor = computeEffectsRequireCompositor();
+        xServerView.post(xServerView::updateSurfaceSize);
         synchronized (lock) {
             if (nativeHandle != 0) {
                 nativeSetEffect(nativeHandle, pendingEffectId, pendingSharpness,
@@ -822,6 +823,7 @@ public class VulkanRenderer implements WindowManager.OnWindowModificationListene
             this.frameGenEnabled = enabled;
             boolean wasRequireCompositor = effectsRequireCompositor;
             effectsRequireCompositor = computeEffectsRequireCompositor();
+            xServerView.post(xServerView::updateSurfaceSize);
             if (nativeHandle != 0) {
                 nativeSetFrameGenerationEnabled(nativeHandle, enabled);
             }

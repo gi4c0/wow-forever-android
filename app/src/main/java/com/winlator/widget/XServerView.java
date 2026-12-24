@@ -2,6 +2,7 @@ package com.winlator.widget;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.graphics.Rect;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.ViewGroup;
@@ -9,6 +10,7 @@ import android.widget.FrameLayout;
 import androidx.annotation.NonNull;
 
 import com.winlator.renderer.ASurfaceRenderer;
+import com.winlator.renderer.ViewTransformation;
 import com.winlator.renderer.VulkanRenderer;
 import com.winlator.renderer.XServerRenderer;
 import com.winlator.xserver.Drawable;
@@ -23,6 +25,10 @@ public class XServerView extends SurfaceView implements SurfaceHolder.Callback, 
     private final XServer xServer;
     private final ExecutorService eventExecutor = Executors.newSingleThreadExecutor();
     private int frameRateLimit = 0;
+    private final Runnable repeatResize = () -> {
+        Rect frame = getHolder().getSurfaceFrame();
+        if (getRenderer() instanceof VulkanRenderer vkRenderer) vkRenderer.onSurfaceChanged(frame.width(), frame.height());
+    };
 
     public XServerView(Context context, XServer xServer, String selectedRenderer) {
         super(context);
@@ -47,6 +53,27 @@ public class XServerView extends SurfaceView implements SurfaceHolder.Callback, 
     }
 
     @Override
+    protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
+        super.onSizeChanged(width, height, oldWidth, oldHeight);
+        updateSurfaceSize();
+    }
+
+    /**
+     * Composites at the game's resolution and leaves the upscaling to the display hardware, which saves GPU work.
+     * Screen effects and frame generation still composite at the view's resolution.
+     */
+    public void updateSurfaceSize() {
+        if (!(renderer instanceof VulkanRenderer vkRenderer) || getWidth() == 0 || getHeight() == 0) return;
+        if (vkRenderer.isEffectsRequireCompositor()) {
+            getHolder().setSizeFromLayout();
+        } else {
+            int[] size = ViewTransformation.unscaledSurfaceSize(
+                getWidth(), getHeight(), xServer.screenInfo.width, xServer.screenInfo.height);
+            getHolder().setFixedSize(size[0], size[1]);
+        }
+    }
+
+    @Override
     public void surfaceCreated(@NonNull SurfaceHolder holder) {
         if (renderer instanceof VulkanRenderer vkRenderer) {
             vkRenderer.onSurfaceCreated(holder.getSurface());
@@ -60,6 +87,10 @@ public class XServerView extends SurfaceView implements SurfaceHolder.Callback, 
     public void surfaceChanged(@NonNull SurfaceHolder holder, int format, int width, int height) {
         if (renderer instanceof VulkanRenderer vkRenderer) {
             vkRenderer.onSurfaceChanged(width, height);
+            // When a live surface is resized, the swapchain can be rebuilt before the new size reaches it.
+            // Rebuild it once more, or it keeps the old size.
+            removeCallbacks(repeatResize);
+            postDelayed(repeatResize, 700);
         }
         if (renderer instanceof ASurfaceRenderer aRenderer) {
             aRenderer.onSurfaceChanged(width, height);
@@ -68,6 +99,7 @@ public class XServerView extends SurfaceView implements SurfaceHolder.Callback, 
 
     @Override
     public void surfaceDestroyed(@NonNull SurfaceHolder holder) {
+        removeCallbacks(repeatResize);
         if (renderer instanceof VulkanRenderer vkRenderer) {
             vkRenderer.onSurfaceDestroyed();
         }
